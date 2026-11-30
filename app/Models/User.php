@@ -178,15 +178,20 @@ class User extends Authenticatable
     /**
      * Whether this user may work with drafts of the given branch: any branch for
      * staff; for a customer user, a branch of their customer, and one of theirs
-     * when they are linked to some.
+     * when they are linked to some. A draft without a branch (a draft receipt,
+     * $branchId null) is open to every customer user of its customer.
      */
-    public function canUseBranch(string $branchId, string $customerId): bool
+    public function canUseBranch(?string $branchId, string $customerId): bool
     {
         if (! $this->isCustomerUser()) {
             return true;
         }
 
-        return $customerId === $this->customer_id && ($this->branchIds() === [] || in_array($branchId, $this->branchIds(), true));
+        if ($customerId !== $this->customer_id) {
+            return false;
+        }
+
+        return $branchId === null || $this->branchIds() === [] || in_array($branchId, $this->branchIds(), true);
     }
 
     /**

@@ -111,6 +111,13 @@ return [
     // Seconds a success or warning toast stays on screen (errors stay until closed).
     'toast_seconds' => 10,
 
+    // Company contact in the print header (layouts.print); the location line
+    // and the tagline are translated in lang/*/print.php ('letterhead').
+    'company' => [
+        'website' => 'www.fmc-supplychain.com',
+        'email' => 'info@fmc-supplychain.com',
+    ],
+
     // Home "Start something new": these come first (type / draft slugs), the first
     // the user may create is the main button, the next two secondary; the rest
     // follow in sidebar order as smaller buttons under "More".

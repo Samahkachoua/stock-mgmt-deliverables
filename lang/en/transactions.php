@@ -289,6 +289,7 @@ return [
         'date' => 'Date',
         'reason' => 'Reason',
         'reference_note' => 'Reference note',
+        'previous_no' => 'Previous no.',
         'created_by' => 'Created by',
         'created_on' => 'Created on',
         'branch' => 'Branch',

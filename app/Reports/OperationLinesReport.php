@@ -20,7 +20,7 @@ abstract class OperationLinesReport extends Report
     /** transaction_type.code */
     abstract protected function type(): string;
 
-    /** The type's operations carry a customer branch (receipts, delivery notes). */
+    /** The type's operations carry a customer branch (delivery notes: the Order's). */
     protected function hasBranch(): bool
     {
         return true;
@@ -124,7 +124,7 @@ abstract class OperationLinesReport extends Report
             ->tap(fn ($query) => $this->whereItem($query, $filters['search'], 'l.product_id'))
             ->when($filters['status'] !== '', fn ($query) => $query->where('stock_transaction.status', $filters['status']))
             ->when($filters['customer'] !== '', fn ($query) => $query->where('stock_transaction.customer_id', $filters['customer']))
-            ->when(($filters['branch'] ?? '') !== '', fn ($query) => $query->where('stock_transaction.customer_branch_id', $filters['branch']))
+            ->when($this->hasBranch() && ($filters['branch'] ?? '') !== '', fn ($query) => $query->where('stock_transaction.customer_branch_id', $filters['branch']))
             // A customer user linked to branches: only theirs.
             ->when($this->hasBranch() && $user->branchIds() !== [], fn ($query) => $query->whereIn('stock_transaction.customer_branch_id', $user->branchIds()))
             ->select([

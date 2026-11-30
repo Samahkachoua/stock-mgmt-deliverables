@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings;
 
 use App\Support\CompanyTime;
+use App\Support\DocNumbering;
 use App\Support\Notify;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -18,17 +19,22 @@ use Livewire\Component;
  * App\Support\CompanyTime). Every warehouse works in it: it decides what
  * "today" is on every form and report, and how saved times are shown. Times
  * already saved stay as they are (stored in UTC); only how they read changes.
+ * Also whether operation numbers start again at 1 every year (app_setting
+ * 'doc_numbers_reset_yearly', App\Support\DocNumbering).
  */
 #[Layout('components.layouts.app')]
 class General extends Component
 {
     public string $timezone = '';
 
+    public bool $resetYearly = false;
+
     public function mount(): void
     {
         Gate::authorize('admin.settings.manage');
 
         $this->timezone = CompanyTime::zone();
+        $this->resetYearly = DocNumbering::resetsYearly();
     }
 
     public function updatedTimezone(): void
@@ -45,7 +51,11 @@ class General extends Component
         $user = Auth::id();
         CompanyTime::set($this->timezone, $user === null ? null : (string) $user);
 
-        Notify::success(__('settings.general.saved', ['zone' => $this->label($this->timezone)]), on: $this);
+        if ($this->resetYearly !== DocNumbering::resetsYearly()) {
+            DocNumbering::set($this->resetYearly, $user === null ? null : (string) $user);
+        }
+
+        Notify::success(__('settings.general.saved'), on: $this);
     }
 
     /**
@@ -54,6 +64,7 @@ class General extends Component
     protected function rules(): array
     {
         return [
+            'resetYearly' => ['boolean'],
             'timezone' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail): void {
                 if (! is_string($value) || ! CompanyTime::valid($value)) {
                     $fail(__('settings.general.invalid'));

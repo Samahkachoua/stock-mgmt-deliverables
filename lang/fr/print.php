@@ -2,14 +2,19 @@
 
 // Print views (resources/views/components/layouts/print.blade.php).
 return [
-    'prepared_by' => 'Préparé par',
-    'received_by' => 'Reçu par',
-    'signature' => 'Nom, signature et date',
-    'printed_by' => 'Imprimé par :name le :date',
+    'signature' => 'Signature',
+    'remark' => 'Remarque',
+    'from_to' => ':from → :to',
+
+    'letterhead' => [
+        'location' => 'Royaume d’Arabie saoudite, Riyad',
+        'tagline' => 'L’excellence à chaque kilomètre',
+    ],
 
     'lines' => [
         'sku' => 'SKU',
-        'description' => 'Description',
+        'item' => 'Article',
+        'expiry' => 'Péremption',
         'unit' => 'Unité de mesure',
         'qty' => 'QTÉ',
     ],

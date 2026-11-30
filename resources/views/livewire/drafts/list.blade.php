@@ -1,14 +1,15 @@
 @use('App\Support\Format')
 
 @php
-    // Tablet: Warehouses, Items and Created by go. Phone card: reference + status, then customer, branch, date (orders: delivery date hidden on tablet, priority kept).
+    // Tablet: Warehouses, Items and Created by go. Phone card: reference + status, then customer, branch (orders), date (orders: delivery date hidden on tablet, priority kept).
     $columns = [
         'reference' => ['label' => __('transactions.list.reference'), 'card' => 'title'],
         'date' => ['label' => __('transactions.list.date')],
         // Orders: when to deliver and how urgent.
         ...($kind->hasDelivery() ? ['delivery_date' => ['label' => $kind->label('delivery_date'), 'priority' => 2]] : []),
         'customer' => ['label' => __('transactions.list.customer'), 'card' => 'lead'],
-        'branch' => ['label' => $kind->label('branch')],
+        // Orders only: the branch the goods go to (draft receipts have none).
+        ...($kind->hasBranch() ? ['branch' => ['label' => $kind->label('branch')]] : []),
         'warehouse' => ['label' => __('drafts.list.warehouse'), 'priority' => 2, 'card' => 'hide'],
         'items' => ['label' => __('transactions.list.items'), 'align' => 'end', 'priority' => 2, 'card' => 'hide'],
         ...($kind->hasListTotal() ? ['total' => ['label' => __('transactions.list.total'), 'align' => 'end', 'card' => 'hide']] : []),
@@ -80,7 +81,9 @@
                     </x-data-table.cell>
                 @endif
                 <x-data-table.cell col="customer" class="font-semibold text-fg"><bdi>{{ $row['customer'] }}</bdi></x-data-table.cell>
-                <x-data-table.cell col="branch" class="text-fg"><bdi>{{ $row['branch'] }}</bdi></x-data-table.cell>
+                @if ($kind->hasBranch())
+                    <x-data-table.cell col="branch" class="text-fg"><bdi>{{ $row['branch'] }}</bdi></x-data-table.cell>
+                @endif
                 <x-data-table.cell col="warehouse" class="text-fg"><bdi>{{ $row['warehouse'] }}</bdi></x-data-table.cell>
                 <x-data-table.cell col="items" align="end" class="whitespace-nowrap text-fg tabular">{{ trans_choice('transactions.summary.items', $row['items'], ['count' => Format::qty($row['items'])]) }}</x-data-table.cell>
                 @if ($kind->hasListTotal())

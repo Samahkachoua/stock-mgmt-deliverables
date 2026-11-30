@@ -288,6 +288,7 @@ return [
         'date' => 'Date',
         'reason' => 'Motif',
         'reference_note' => 'Note de référence',
+        'previous_no' => 'Ancien n°',
         'created_by' => 'Créé par',
         'created_on' => 'Créé le',
         'branch' => 'Agence',

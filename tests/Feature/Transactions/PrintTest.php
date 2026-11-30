@@ -46,9 +46,9 @@ it('prints every type of document on its own A4 page, without the app around it'
         ->assertSee($document->doc_no)
         ->assertSee($ui->label('singular'))
         ->assertSee('Canned Beans')
-        ->assertSee(__('print.prepared_by'))
-        ->assertSee(__('print.received_by'))
-        ->assertSee(__('print.printed_by', ['name' => $this->stock->user->full_name, 'date' => '']))
+        ->assertSee(__('print.remark'))
+        ->assertSee(__('print.signature'))
+        ->assertSee(__('print.letterhead.location'))
         ->assertSee('@page { size: A4; margin: 12mm; }', false)
         ->assertSee('window.print()', false)
         // No sidebar, top bar or actions.
@@ -83,9 +83,9 @@ it('prints right to left in Arabic, with references left to right', function () 
     $this->actingAs($this->stock->user->fresh())->get(TransactionTypes::get('OUT')->route('print', $deliveryNote->doc_no))
         ->assertOk()
         ->assertSee('lang="ar" dir="rtl"', false)
-        ->assertSee(__('print.prepared_by', [], 'ar'))
+        ->assertSee(__('print.signature', [], 'ar'))
         ->assertSee(__('transactions.types.delivery_note.singular', [], 'ar'))
-        ->assertSee('<span dir="ltr" class="tabular text-h3 font-semibold">'.$deliveryNote->doc_no.'</span>', false);
+        ->assertSee('<span dir="ltr" class="print-accent tabular self-start text-body">'.$deliveryNote->doc_no.'</span>', false);
 });
 
 it('does not print a document of a warehouse the user does not work in', function () {

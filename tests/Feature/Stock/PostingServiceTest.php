@@ -56,17 +56,17 @@ it('converts to base units on save: 3 Box are 36 Piece', function () {
         ->and($this->stock->balance('BEANS'))->toBe(36.0);
 });
 
-it('numbers documents per type: PREFIX-YYYY-000123, one sequence each', function () {
+it('numbers documents per customer and type: PREFIX-CODE-YYYY-000123', function () {
     $first = $this->stock->post('IN', [$this->stock->line('BEANS', 1)]);
     $second = $this->stock->post('IN', [$this->stock->line('BEANS', 1)]);
     $opening = $this->stock->post('OPENING_BALANCE', [$this->stock->line('BEANS', 1)]);
     $deliveryNote = $this->stock->post('OUT', [$this->stock->line('BEANS', 1)]);
     $year = now('Asia/Beirut')->year;
 
-    expect($first->doc_no)->toMatch("/^REC-$year-\\d{6}$/")
-        ->and($opening->doc_no)->toMatch("/^OPB-$year-\\d{6}$/")
-        ->and($deliveryNote->doc_no)->toMatch("/^DN-$year-\\d{6}$/")
-        ->and((int) substr($second->doc_no, -6))->toBe((int) substr($first->doc_no, -6) + 1);
+    expect($first->doc_no)->toBe("REC-ACME-$year-000001")
+        ->and($second->doc_no)->toBe("REC-ACME-$year-000002")
+        ->and($opening->doc_no)->toBe("OPB-ACME-$year-000001")
+        ->and($deliveryNote->doc_no)->toBe("DN-ACME-$year-000001");
 });
 
 it('records the posting in the audit log, by the user who posted', function () {

@@ -136,6 +136,8 @@ CREATE TABLE app_setting (
 );
 
 INSERT INTO app_setting (key, value) VALUES ('timezone', 'Asia/Beirut');
+-- Operation numbers start again at 1 every year (Settings › General, see doc_counter).
+INSERT INTO app_setting (key, value) VALUES ('doc_numbers_reset_yearly', 'false');
 
 -- ----------------------------------------------------------------------------
 -- WAREHOUSES & CUSTOMERS
@@ -178,8 +180,9 @@ CREATE TABLE customer (
 ALTER TABLE app_user
     ADD CONSTRAINT fk_user_customer FOREIGN KEY (customer_id) REFERENCES customer(id);
 
--- A customer's branches (shops, sites). Shown on draft receipts / orders as
--- where the goods come from or go to; they never affect stock.
+-- A customer's branches (shops, sites). Shown on orders (and the delivery
+-- notes made from them) as where the goods go to; they never affect stock.
+-- Draft receipts and receipts have no branch.
 CREATE TABLE customer_branch (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     customer_id BIGINT NOT NULL REFERENCES customer(id),
@@ -191,7 +194,7 @@ CREATE TABLE customer_branch (
     active      BOOLEAN NOT NULL DEFAULT TRUE,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-    -- The warehouse that serves the branch: an Order / Draft receipt for it
+    -- The warehouse that serves the branch: an Order for it
     -- starts there (the user may switch to another of theirs). Required in the
     -- form; NULL only on branches created before it existed.
     warehouse_id BIGINT REFERENCES warehouse(id),
@@ -469,7 +472,8 @@ CREATE TABLE approval_threshold (
 
 CREATE TABLE stock_transaction (
     id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    doc_no           VARCHAR(30) NOT NULL UNIQUE,      -- human-readable reference, e.g. TRF-2026-000123
+    doc_no           VARCHAR(50) NOT NULL UNIQUE,      -- human-readable reference, e.g. TRF-ACME-2026-000123 (see doc_counter)
+    old_doc_no       VARCHAR(50) UNIQUE,               -- the number before `operations:renumber` (old links and searches)
     transaction_type VARCHAR(30) NOT NULL REFERENCES transaction_type(code),
     status           VARCHAR(30) NOT NULL DEFAULT 'DRAFT' REFERENCES transaction_status(code),
     warehouse_id     BIGINT NOT NULL REFERENCES warehouse(id),      -- source warehouse
@@ -484,8 +488,8 @@ CREATE TABLE stock_transaction (
     -- opens): the same form submitted twice creates one document. NULL for
     -- documents not created from a form (imports).
     client_request_id UUID,
-    -- Receipts / delivery notes created by confirming a draft: the draft and its
-    -- branch (information only). FK to stock_draft added after that table.
+    -- Documents created by confirming a draft: the draft, and for a delivery
+    -- note the Order's branch (information only; receipts have none). FK to stock_draft added after that table.
     customer_branch_id BIGINT REFERENCES customer_branch(id),
     draft_id         BIGINT,
     created_by       BIGINT NOT NULL REFERENCES app_user(id),
@@ -519,11 +523,25 @@ CREATE INDEX idx_stock_transaction_type_status ON stock_transaction (transaction
 CREATE INDEX idx_stock_transaction_list ON stock_transaction (warehouse_id, transaction_type, document_date DESC);
 CREATE INDEX idx_stock_transaction_driver ON stock_transaction (driver_id) WHERE driver_id IS NOT NULL;
 
--- Reference numbers (doc_no): one sequence per transaction type, read with
--- nextval() inside the posting transaction (App\Services\Stock\DocumentNumbers),
--- so two documents never get the same number. Sequences are not transactional:
--- a rolled-back save leaves a gap in the numbering. They belong to no table,
--- so `migrate:fresh` leaves them behind: drop them first to restart at 1.
+-- Reference numbers (doc_no): one counter per customer, DN-ACME-2026-000045
+-- (prefix, customer code, year, number). scope = type code (IN, OUT, ...) or
+-- DRAFT_IN / DRAFT_OUT. App\Services\Stock\DocumentNumbers takes the next one
+-- with INSERT ... ON CONFLICT DO UPDATE ... RETURNING inside the save
+-- transaction: the row stays locked until commit, so two saves never get the
+-- same number, and a rolled-back save gives its number back (no gaps).
+-- app_setting 'doc_numbers_reset_yearly': 'true' starts every year at 1;
+-- 'false' (default) continues from the previous year's last number.
+CREATE TABLE doc_counter (
+    scope        VARCHAR(30) NOT NULL,
+    customer_id  BIGINT NOT NULL REFERENCES customer(id) ON DELETE CASCADE,
+    year         INT NOT NULL,
+    last_no      BIGINT NOT NULL CHECK (last_no > 0),
+    PRIMARY KEY (scope, customer_id, year)
+);
+
+-- The numbering before doc_counter: one sequence per transaction type
+-- (DN-2026-000123). Only the 2026_10_29 migration still uses them. They
+-- belong to no table, so `migrate:fresh` leaves them behind: drop them first.
 DROP SEQUENCE IF EXISTS doc_no_opening_balance_seq, doc_no_in_seq, doc_no_out_seq,
     doc_no_transfer_seq, doc_no_adjustment_seq, doc_no_damage_seq,
     doc_no_draft_in_seq, doc_no_draft_out_seq;
@@ -605,11 +623,14 @@ CREATE TABLE stock_transaction_line_serial (   -- serials attached to a transact
 --   status: DRAFT -> POSTED (shown as "Confirmed") or CANCELLED.
 CREATE TABLE stock_draft (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    doc_no             VARCHAR(30) NOT NULL UNIQUE,      -- e.g. DRR-2026-000004
+    doc_no             VARCHAR(50) NOT NULL UNIQUE,      -- e.g. DRR-ACME-2026-000004
+    old_doc_no         VARCHAR(50) UNIQUE,               -- the number before `operations:renumber`
     transaction_type   VARCHAR(30) NOT NULL REFERENCES transaction_type(code), -- what confirming creates (IN / OUT)
     status             VARCHAR(30) NOT NULL DEFAULT 'DRAFT' REFERENCES transaction_status(code),
     customer_id        BIGINT NOT NULL REFERENCES customer(id),
-    customer_branch_id BIGINT NOT NULL,
+    -- Orders only: the branch the goods go to (draft receipts have none;
+    -- ones saved before that rule may still carry one, unused).
+    customer_branch_id BIGINT,
     document_date      DATE NOT NULL DEFAULT CURRENT_DATE,
     -- Orders only (draft receipts leave them empty): when to deliver, how urgent.
     delivery_date      DATE,
@@ -629,6 +650,8 @@ CREATE TABLE stock_draft (
     -- The branch is one of the draft's customer's.
     CONSTRAINT fk_stock_draft_branch FOREIGN KEY (customer_branch_id, customer_id)
         REFERENCES customer_branch (id, customer_id),
+    CONSTRAINT ck_stock_draft_branch
+        CHECK (transaction_type <> 'OUT' OR customer_branch_id IS NOT NULL),
     CONSTRAINT ck_stock_draft_delivery
         CHECK (transaction_type <> 'OUT' OR (delivery_date IS NOT NULL AND priority IS NOT NULL)),
     CONSTRAINT ck_stock_draft_delivery_date

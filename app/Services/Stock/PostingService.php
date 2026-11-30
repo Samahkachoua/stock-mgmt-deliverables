@@ -511,7 +511,7 @@ final class PostingService
         }
 
         $transactionId = (string) DB::table('stock_transaction')->insertGetId([
-            'doc_no' => $this->numbers->next($type, CompanyTime::now()->year),
+            'doc_no' => $this->numbers->forTransaction($type, $document->customerId, CompanyTime::now()->year),
             'transaction_type' => $type->code,
             // A transfer stays In transit until the destination confirms receipt.
             'status' => $transfer ? 'DISPATCHED' : 'POSTED',
@@ -733,8 +733,8 @@ final class PostingService
 
     /**
      * Confirms a draft receipt / order: its lines become one document of the
-     * draft's type in the draft's warehouse, linked to the draft and its
-     * branch, dated today in that warehouse: a posted receipt, or a Delivery
+     * draft's type in the draft's warehouse, linked to the draft (and an
+     * Order's branch), dated today in that warehouse: a posted receipt, or a Delivery
      * note in CONFIRMED that takes over the Order's reservation (no stock moves
      * until it is delivered). All lines or none: when one line can't be posted
      * (not enough stock, a serial gone...), nothing is.
@@ -759,7 +759,7 @@ final class PostingService
                     : new AlreadyProcessed('drafts.errors.already_cancelled');
             }
 
-            if (! $by->hasPermission($kind->confirmPermission()) || ! $by->canUseBranch($header->customer_branch_id, $header->customer_id)) {
+            if (! $by->hasPermission($kind->confirmPermission()) || ! $by->canUseBranch(DraftService::branchOf($header), $header->customer_id)) {
                 throw new NotAllowed('drafts.errors.cannot_confirm');
             }
 
@@ -807,7 +807,8 @@ final class PostingService
                     note: $header->reference_note,
                     lines: $documentLines,
                     draftId: $header->id,
-                    branchId: $header->customer_branch_id,
+                    // Only an Order has a branch (DraftUi::hasBranch()); a receipt has none.
+                    branchId: DraftService::branchOf($header),
                 ), $by)];
             }
 
@@ -896,7 +897,7 @@ final class PostingService
         $this->reservations->reserveOrder($warehouseId, $draft->customer_id, $unreserved);
 
         $transactionId = (string) DB::table('stock_transaction')->insertGetId([
-            'doc_no' => $this->numbers->next($type, CompanyTime::now()->year),
+            'doc_no' => $this->numbers->forTransaction($type, (string) $draft->customer_id, CompanyTime::now()->year),
             'transaction_type' => $type->code,
             'status' => 'CONFIRMED',
             'warehouse_id' => $warehouseId,
@@ -1426,7 +1427,7 @@ final class PostingService
         $pending = $overLimit && ! $selfApproved;
 
         $transactionId = (string) DB::table('stock_transaction')->insertGetId([
-            'doc_no' => $this->numbers->next($type, CompanyTime::now()->year),
+            'doc_no' => $this->numbers->forTransaction($type, $document->customerId, CompanyTime::now()->year),
             'transaction_type' => $type->code,
             'status' => $pending ? 'PENDING_APPROVAL' : 'POSTED',
             'warehouse_id' => $warehouse->id,

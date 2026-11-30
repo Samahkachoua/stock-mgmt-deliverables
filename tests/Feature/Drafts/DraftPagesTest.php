@@ -62,8 +62,9 @@ it('saves a new draft receipt in the warehouse chosen in its header, touching no
         // The user's default warehouse is pre-selected.
         ->assertSet('warehouseId', $this->stock->warehouse->id)
         ->call('chooseCustomer', $this->stock->customer->id)
-        // The only branch is chosen already.
-        ->assertSet('branchId', $this->branch->id)
+        // A draft receipt has no branch: none to choose, even when the customer has one.
+        ->assertSet('branchId', '')
+        ->assertDontSeeHtml('id="field-branch"')
         // No lines yet: the warehouse changes without asking.
         ->call('chooseWarehouse', $this->depot->id)
         ->assertSet('warehouseId', $this->depot->id)
@@ -197,11 +198,11 @@ it('confirms a draft from its details page and shows the receipt created', funct
         ->assertSee($receipts[0])
         ->assertDontSee(__('drafts.actions.edit'));
 
-    // The receipt names its branch and links back to the draft.
+    // The receipt links back to the draft; it has no branch.
     $this->actingAs($this->stock->user)
         ->get(route('receive.show', $receipts[0]))
         ->assertOk()
-        ->assertSee('Downtown')
+        ->assertDontSee(__('transactions.details.branch'))
         ->assertSee(route('draft-receipts.show', $draft->doc_no), false);
 
     expect($receipts)->toHaveCount(1)
@@ -333,7 +334,9 @@ it('lists drafts the user may see, and opens list, details and print pages', fun
     Livewire::actingAs($this->stock->user)->test(DraftList::class, ['type' => 'IN'])
         ->call('loadRows')
         ->assertSee($draft->doc_no)
-        ->assertSee('Downtown');
+        // No branch column or filter on draft receipts.
+        ->assertDontSeeHtml('data-col="branch"')
+        ->assertDontSeeHtml('id="filter-branch"');
 
     Livewire::actingAs(userWithRole('OPERATOR', $this->depot))->test(DraftList::class, ['type' => 'IN'])
         ->call('loadRows')
@@ -343,7 +346,7 @@ it('lists drafts the user may see, and opens list, details and print pages', fun
     $this->get(route('draft-receipts'))->assertOk();
     $this->get(route('draft-receipts.create'))->assertOk();
     $this->get(route('draft-receipts.show', $draft->doc_no))->assertOk()->assertSee($draft->doc_no);
-    $this->get(route('draft-receipts.print', $draft->doc_no))->assertOk()->assertSee('Downtown');
+    $this->get(route('draft-receipts.print', $draft->doc_no))->assertOk()->assertSee($draft->doc_no)->assertDontSee('Downtown');
     $this->get(route('home'))->assertSee(route('draft-receipts'), false);
 });
 

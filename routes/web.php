@@ -34,6 +34,7 @@ use App\Livewire\Stock\StockPage;
 use App\Livewire\Transactions\TransactionForm;
 use App\Livewire\Transactions\TransactionList;
 use App\Support\Navigation\Sidebar;
+use App\Support\Transactions\Documents;
 use Illuminate\Support\Facades\Route;
 
 // No self-registration: accounts are created by an administrator.
@@ -151,14 +152,14 @@ Route::middleware(['auth', 'password.changed', 'warehouse'])->group(function () 
         Route::get('/'.$slug.'/{reference}', [TransactionController::class, 'show'])
             ->name($slug.'.show')
             ->defaults('type', $code)
-            ->where('reference', '[A-Z]+-\d{4}-\d+')
+            ->where('reference', Documents::REFERENCE)
             ->middleware($view);
 
         // A4 print view of the details page (CLAUDE.md "Printing").
         Route::get('/'.$slug.'/{reference}/print', [TransactionController::class, 'print'])
             ->name($slug.'.print')
             ->defaults('type', $code)
-            ->where('reference', '[A-Z]+-\d{4}-\d+')
+            ->where('reference', Documents::REFERENCE)
             ->middleware($view);
     }
 
@@ -167,7 +168,7 @@ Route::middleware(['auth', 'password.changed', 'warehouse'])->group(function () 
     foreach (config('transactions.drafts') as $code => $draft) {
         $slug = $draft['slug'];
         $open = 'can:drafts.'.strtolower($code).'.open';
-        $reference = '[A-Z]+-\d{4}-\d+';
+        $reference = Documents::REFERENCE;
 
         Route::get('/'.$slug, DraftList::class)->name($slug)->defaults('type', $code)->middleware($open);
         Route::get('/'.$slug.'/new', DraftForm::class)->name($slug.'.create')->defaults('type', $code)->middleware('can:'.$draft['create']);

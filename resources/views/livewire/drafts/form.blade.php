@@ -18,6 +18,7 @@
         :back-label="$reference === '' ? $kind->label('title') : $reference"
         :crumbs="$reference === '' ? null : [[$kind->label('title'), $kind->route()], [$reference, $kind->route('show', $reference)]]"
         :crumb="$reference === '' ? null : __('drafts.actions.edit')"
+        :create="$reference !== '' && Gate::allows($kind->createPermission()) ? [$kind->label('new'), $kind->route('create')] : null"
     />
 
     <form wire:submit="save" class="flex flex-col gap-section" novalidate>
@@ -68,39 +69,42 @@
                     @endif
                 </div>
 
-                <div>
-                    <label for="field-branch" class="mb-1 block text-body font-semibold text-fg">
-                        {{ $kind->label('branch') }} <span class="text-danger" aria-hidden="true">*</span>
-                    </label>
-                    <div class="relative">
-                        <select
-                            id="field-branch"
-                            wire:model.live="branchId"
-                            @disabled($locked)
-                            @isset($header['branch']) aria-invalid="true" aria-describedby="field-branch-error" @endisset
-                            class="{{ $control }} {{ isset($header['branch']) ? $bad : $ok }} appearance-none pe-10"
-                        >
-                            <option value="">{{ __('drafts.form.choose_branch') }}</option>
-                            @foreach ($branches as $id => $name)
-                                <option value="{{ $id }}">{{ $name }}</option>
-                            @endforeach
-                        </select>
-                        <x-icon name="keyboard_arrow_down" class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted" />
-                    </div>
-                    @isset($header['branch'])
-                        <p id="field-branch-error" class="mt-1 text-small text-danger" role="alert">{{ $header['branch'] }}</p>
-                    @else
-                        @if (! $locked && $branches === [])
-                            {{-- Branches are added in Settings › Branches. --}}
-                            <p class="mt-1 text-small text-muted">{{ __('drafts.form.no_branches') }}</p>
-                        @elseif ($branchWarehouse !== null)
-                            {{-- The draft is in another warehouse than the one that serves this branch. --}}
-                            <p data-branch-warehouse class="mt-1 text-small text-muted">{{ __('drafts.form.branch_warehouse', ['branch' => $branches[$branchId] ?? '', 'warehouse' => $branchWarehouse]) }}</p>
+                {{-- Orders only: the customer branch the goods go to (draft receipts have none). --}}
+                @if ($kind->hasBranch())
+                    <div>
+                        <label for="field-branch" class="mb-1 block text-body font-semibold text-fg">
+                            {{ $kind->label('branch') }} <span class="text-danger" aria-hidden="true">*</span>
+                        </label>
+                        <div class="relative">
+                            <select
+                                id="field-branch"
+                                wire:model.live="branchId"
+                                @disabled($locked)
+                                @isset($header['branch']) aria-invalid="true" aria-describedby="field-branch-error" @endisset
+                                class="{{ $control }} {{ isset($header['branch']) ? $bad : $ok }} appearance-none pe-10"
+                            >
+                                <option value="">{{ __('drafts.form.choose_branch') }}</option>
+                                @foreach ($branches as $id => $name)
+                                    <option value="{{ $id }}">{{ $name }}</option>
+                                @endforeach
+                            </select>
+                            <x-icon name="keyboard_arrow_down" class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted" />
+                        </div>
+                        @isset($header['branch'])
+                            <p id="field-branch-error" class="mt-1 text-small text-danger" role="alert">{{ $header['branch'] }}</p>
                         @else
-                            <p class="mt-1 text-small text-muted">{{ $kind->label('branch_hint') }}</p>
-                        @endif
-                    @endisset
-                </div>
+                            @if (! $locked && $branches === [])
+                                {{-- Branches are added in Settings › Branches. --}}
+                                <p class="mt-1 text-small text-muted">{{ __('drafts.form.no_branches') }}</p>
+                            @elseif ($branchWarehouse !== null)
+                                {{-- The draft is in another warehouse than the one that serves this branch. --}}
+                                <p data-branch-warehouse class="mt-1 text-small text-muted">{{ __('drafts.form.branch_warehouse', ['branch' => $branches[$branchId] ?? '', 'warehouse' => $branchWarehouse]) }}</p>
+                            @else
+                                <p class="mt-1 text-small text-muted">{{ $kind->label('branch_hint') }}</p>
+                            @endif
+                        @endisset
+                    </div>
+                @endif
 
                 {{-- Warehouse: one of the user's, their default pre-selected; hidden when they have only one. --}}
                 @if ($showWarehouse)

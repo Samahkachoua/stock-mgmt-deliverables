@@ -31,6 +31,12 @@ final class ReceiptLinesReport extends OperationLinesReport
         return 'IN';
     }
 
+    /** Receipts have no customer branch. */
+    protected function hasBranch(): bool
+    {
+        return false;
+    }
+
     protected function extraColumns(): array
     {
         return [

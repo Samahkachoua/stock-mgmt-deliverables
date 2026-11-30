@@ -16,13 +16,14 @@ final class DraftInput
      * @param  string|null  $requestId  UUID of the form that creates it (stock_draft.client_request_id)
      * @param  string|null  $version  stock_draft.updated_at as the form opened it (edits only):
      *                                a draft changed since is not overwritten
+     * @param  string|null  $branchId  customer branch the goods go to (orders; DraftUi::hasBranch()), null for a draft receipt
      * @param  CarbonImmutable|null  $deliveryDate  when to deliver (orders; DraftUi::hasDelivery())
      * @param  string|null  $priority  URGENT / NORMAL / LOW (orders)
      */
     public function __construct(
         public readonly string $type,
         public readonly string $customerId,
-        public readonly string $branchId,
+        public readonly ?string $branchId,
         public readonly string $warehouseId,
         public readonly CarbonImmutable $date,
         public readonly ?string $note,

@@ -9,6 +9,7 @@ use App\Models\Warehouse;
 use App\Reports\Reports;
 use App\Support\Auth\IpCountry;
 use App\Support\CompanyTime;
+use App\Support\DocNumbering;
 use App\Support\Format;
 use App\Support\Notify;
 use App\Support\Permissions;
@@ -32,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // The company time zone, read once per request.
         $this->app->singleton(CompanyTime::class);
+        // Whether operation numbers restart every year, read once per request.
+        $this->app->singleton(DocNumbering::class);
 
         // The GeoLite2 file is opened once per request.
         $this->app->singleton(IpCountry::class);

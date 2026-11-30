@@ -67,7 +67,7 @@ class DraftEmail extends Mailable implements ShouldQueue
         $kind = DraftTypes::get($draft->transaction_type);
         $header = DB::table('stock_draft as d')
             ->join('customer as c', 'c.id', '=', 'd.customer_id')
-            ->join('customer_branch as b', 'b.id', '=', 'd.customer_branch_id')
+            ->leftJoin('customer_branch as b', 'b.id', '=', 'd.customer_branch_id')
             // Who did it: the creator for a new draft, else the last person who changed or cancelled it.
             ->join('app_user as u', 'u.id', '=', DB::raw($this->event === self::CREATED ? 'd.created_by' : 'coalesce(d.updated_by, d.created_by)'))
             ->where('d.id', $draft->id)
@@ -85,12 +85,13 @@ class DraftEmail extends Mailable implements ShouldQueue
             // An urgent order says so first, to stand out in the inbox.
             'subject' => $delivery && $header->priority === 'URGENT' ? __('drafts.mail.urgent_subject', ['subject' => $subject]) : $subject,
             'intro' => $kind->mailText('intro.'.$this->event, ['name' => $header->by]),
-            'branch_label' => $kind->mailText('branch'),
+            // Orders only: a draft receipt has no branch (the row is left out).
+            'branch_label' => $kind->hasBranch() ? $kind->mailText('branch') : '',
             'open' => $kind->mailText('open'),
             'why' => $kind->mailText('why'),
             'reference' => $draft->doc_no,
             'customer' => $header->customer,
-            'branch' => $header->branch,
+            'branch' => $kind->hasBranch() ? $header->branch : null,
             'warehouse' => (string) DB::table('warehouse')->where('id', $draft->warehouse_id)->value('name'),
             'date' => Format::date(CarbonImmutable::parse($header->document_date)),
             // Orders only; empty rows are left out of the email.

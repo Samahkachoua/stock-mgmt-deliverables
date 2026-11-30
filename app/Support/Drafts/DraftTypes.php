@@ -41,6 +41,16 @@ final class DraftTypes
         return self::all()[$code] ?? throw new NotFoundHttpException("No draft screens for transaction type [$code].");
     }
 
+    /**
+     * Codes of the kinds that name a customer branch (orders; DraftUi::hasBranch()).
+     *
+     * @return list<string>
+     */
+    public static function withBranch(): array
+    {
+        return array_values(array_map(fn (DraftUi $kind) => $kind->code, array_filter(self::all(), fn (DraftUi $kind) => $kind->hasBranch())));
+    }
+
     public static function flush(): void
     {
         self::$resolved = null;

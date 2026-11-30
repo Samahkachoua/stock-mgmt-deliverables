@@ -167,15 +167,17 @@ final class GlobalSearch
                 ->whereIn('stock_transaction.transaction_type', array_keys($types))
                 ->where(fn ($query) => $query
                     ->whereRaw('lower(stock_transaction.doc_no) like ?', [$like])
+                    // The number from before `operations:renumber`.
+                    ->orWhereRaw('lower(stock_transaction.old_doc_no) like ?', [$like])
                     ->orWhereRaw('lower(stock_transaction.reference_note) like ?', [$like]))
-                ->orderByRaw('(stock_transaction.doc_no = ?) DESC', [$exact])
+                ->orderByRaw('(stock_transaction.doc_no = ? OR stock_transaction.old_doc_no = ?) DESC', [$exact, $exact])
                 ->orderByDesc('stock_transaction.created_at')
                 ->limit(self::PER_GROUP)
-                ->get(['stock_transaction.doc_no', 'stock_transaction.transaction_type', 'stock_transaction.status', 'stock_transaction.reference_note', 'stock_transaction.created_at', 'customer.name as customer_name'])
+                ->get(['stock_transaction.doc_no', 'stock_transaction.old_doc_no', 'stock_transaction.transaction_type', 'stock_transaction.status', 'stock_transaction.reference_note', 'stock_transaction.created_at', 'customer.name as customer_name'])
                 ->each(function (StockTransaction $row) use ($types, $exact, &$found) {
                     $type = $types[$row->transaction_type];
                     $found[] = [
-                        'exact' => $row->doc_no === $exact,
+                        'exact' => $row->doc_no === $exact || $row->getAttribute('old_doc_no') === $exact,
                         'at' => (string) $row->getAttribute('created_at'),
                         'row' => self::document($row->doc_no, $type->label('singular'), (string) $row->getAttribute('customer_name'), Statuses::label($row->status, $type), $row->getAttribute('reference_note'), $type->route('show', $row->doc_no), $type->icon(), $type->colours()['icon']),
                     ];
@@ -188,15 +190,17 @@ final class GlobalSearch
                 ->whereIn('stock_draft.transaction_type', array_keys($drafts))
                 ->where(fn ($query) => $query
                     ->whereRaw('lower(stock_draft.doc_no) like ?', [$like])
+                    // The number from before `operations:renumber`.
+                    ->orWhereRaw('lower(stock_draft.old_doc_no) like ?', [$like])
                     ->orWhereRaw('lower(stock_draft.reference_note) like ?', [$like]))
-                ->orderByRaw('(stock_draft.doc_no = ?) DESC', [$exact])
+                ->orderByRaw('(stock_draft.doc_no = ? OR stock_draft.old_doc_no = ?) DESC', [$exact, $exact])
                 ->orderByDesc('stock_draft.created_at')
                 ->limit(self::PER_GROUP)
-                ->get(['stock_draft.doc_no', 'stock_draft.transaction_type', 'stock_draft.status', 'stock_draft.reference_note', 'stock_draft.created_at', 'customer.name as customer_name'])
+                ->get(['stock_draft.doc_no', 'stock_draft.old_doc_no', 'stock_draft.transaction_type', 'stock_draft.status', 'stock_draft.reference_note', 'stock_draft.created_at', 'customer.name as customer_name'])
                 ->each(function (StockDraft $row) use ($drafts, $exact, &$found) {
                     $draft = $drafts[$row->transaction_type];
                     $found[] = [
-                        'exact' => $row->doc_no === $exact,
+                        'exact' => $row->doc_no === $exact || $row->getAttribute('old_doc_no') === $exact,
                         'at' => (string) $row->getAttribute('created_at'),
                         'row' => self::document($row->doc_no, $draft->label('singular'), (string) $row->getAttribute('customer_name'), DraftTypes::statusLabel($row->status), $row->getAttribute('reference_note'), $draft->route('show', $row->doc_no), $draft->icon(), $draft->colours()['icon']),
                     ];

@@ -5,9 +5,8 @@
 <x-layouts.print
     :title="$document['reference']"
     :heading="$ui->label('singular')"
-    :reference="$document['reference']"
 >
-    <x-transaction-summary :rows="\App\Support\Transactions\Documents::summary($ui, $document, print: true)" compact class="avoid-break" />
+    <x-print-summary :rows="\App\Support\Transactions\Documents::summary($ui, $document, print: true)" :reference="$document['reference']" />
 
     <x-print-lines-table :type="$ui" :lines="$document['lines']" />
 </x-layouts.print>

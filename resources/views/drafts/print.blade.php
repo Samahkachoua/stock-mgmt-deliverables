@@ -5,9 +5,8 @@
 <x-layouts.print
     :title="$draft['reference']"
     :heading="$kind->label('singular')"
-    :reference="$draft['reference']"
 >
-    <x-transaction-summary :rows="\App\Support\Drafts\DraftDocuments::summary($kind, $draft, print: true)" compact class="avoid-break" />
+    <x-print-summary :rows="\App\Support\Drafts\DraftDocuments::summary($kind, $draft, print: true)" :reference="$draft['reference']" />
 
     <x-print-lines-table :lines="$draft['lines']" />
 </x-layouts.print>

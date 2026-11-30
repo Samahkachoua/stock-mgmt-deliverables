@@ -21,6 +21,7 @@ use App\Support\Drafts\DraftNotifier;
 use App\Support\Drafts\DraftTypes;
 use App\Support\Drafts\DraftUi;
 use App\Support\Format;
+use App\Support\Ids;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -41,8 +42,9 @@ use Illuminate\Support\Str;
  *
  * Who may do what: the type's create permission (or confirm permission) to
  * save and edit, confirm permission to confirm; staff only in their
- * warehouses; a customer user only for their customer, and their branches
- * when linked to some. The same form submitted twice creates one draft.
+ * warehouses; a customer user only for their customer, and for orders their
+ * branches when linked to some (draft receipts have no branch). The same form
+ * submitted twice creates one draft.
  */
 final class DraftService
 {
@@ -191,10 +193,21 @@ final class DraftService
     public static function canSee(object $header, User $by): bool
     {
         if ($by->isCustomerUser()) {
-            return $by->canUseBranch($header->customer_branch_id, $header->customer_id);
+            return $by->canUseBranch(self::branchOf($header), $header->customer_id);
         }
 
         return $header->created_by === $by->id || $by->canAccessWarehouse((string) $header->warehouse_id);
+    }
+
+    /**
+     * The branch that limits who sees a draft (header row): an Order's; none
+     * for a draft receipt, even one saved with a branch before they had none.
+     */
+    public static function branchOf(object $header): ?string
+    {
+        return DraftTypes::get($header->transaction_type)->hasBranch() && $header->customer_branch_id !== null
+            ? (string) $header->customer_branch_id
+            : null;
     }
 
     private function store(DraftUi $kind, DraftInput $input, User $by, ?StockDraft $draft): StockDraft
@@ -231,7 +244,8 @@ final class DraftService
         $lines = $this->prepareLines($kind, $input);
         $values = [
             'customer_id' => $input->customerId,
-            'customer_branch_id' => $input->branchId,
+            // Orders only (DraftUi::hasBranch()); an edited draft receipt drops one from before.
+            'customer_branch_id' => $kind->hasBranch() ? $input->branchId : null,
             'warehouse_id' => $input->warehouseId,
             'document_date' => $input->date->toDateString(),
             'reference_note' => filled($input->note) ? trim((string) $input->note) : null,
@@ -244,7 +258,7 @@ final class DraftService
         if ($draft === null) {
             $before = null;
             $id = (string) DB::table('stock_draft')->insertGetId($values + [
-                'doc_no' => $this->numbers->nextDraft($kind, CompanyTime::now()->year),
+                'doc_no' => $this->numbers->forDraft($kind, (string) $input->customerId, CompanyTime::now()->year),
                 'transaction_type' => $kind->code,
                 'status' => 'DRAFT',
                 'client_request_id' => $this->requestId($input),
@@ -298,9 +312,9 @@ final class DraftService
     }
 
     /**
-     * Customer (theirs, for a customer user), branch of that customer that the
-     * user may use, an active warehouse of theirs, date not in the future, a
-     * reference note that fits.
+     * Customer (theirs, for a customer user), for an order a branch of that
+     * customer that the user may use, an active warehouse of theirs, date not
+     * in the future, a reference note that fits.
      */
     private function checkHeader(DraftUi $kind, DraftInput $input, User $by): void
     {
@@ -309,12 +323,15 @@ final class DraftService
             throw new PostingRejected('stock.errors.customer_inactive', [], null, 'customer');
         }
 
-        if (! DB::table('customer_branch')->where('id', $input->branchId)->where('customer_id', $input->customerId)->where('active', true)->exists()) {
-            throw new PostingRejected('drafts.errors.branch_required', [], null, 'branch');
-        }
+        if ($kind->hasBranch()) {
+            if (! Ids::valid($input->branchId)
+                || ! DB::table('customer_branch')->where('id', $input->branchId)->where('customer_id', $input->customerId)->where('active', true)->exists()) {
+                throw new PostingRejected('drafts.errors.branch_required', [], null, 'branch');
+            }
 
-        if (! $by->canUseBranch($input->branchId, $input->customerId)) {
-            throw new NotAllowed('drafts.errors.branch_not_allowed', [], null, 'branch');
+            if (! $by->canUseBranch($input->branchId, $input->customerId)) {
+                throw new NotAllowed('drafts.errors.branch_not_allowed', [], null, 'branch');
+            }
         }
 
         if (! DB::table('warehouse')->where('id', $input->warehouseId)->where('active', true)->exists()) {

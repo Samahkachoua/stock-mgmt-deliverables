@@ -29,6 +29,12 @@ use Illuminate\Support\Facades\DB;
 final class Documents
 {
     /**
+     * A reference in a URL: DN-ACME-2026-000045, or the old DN-2026-000123
+     * (before per-customer numbers; such links are sent on to the new number).
+     */
+    public const REFERENCE = '[A-Z]+-(?:[A-Z0-9-]+-)?\d{4}-\d+';
+
+    /**
      * One page of a type's documents in one or more warehouses, newest first.
      * Transfers appear in both their source and destination warehouse;
      * `direction` (incoming / outgoing) narrows that down.
@@ -134,6 +140,7 @@ final class Documents
             })
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
                 ->whereRaw('lower(stock_transaction.doc_no) like ?', [$like])
+                ->orWhereRaw('lower(stock_transaction.old_doc_no) like ?', [$like])
                 ->orWhereRaw('lower(customer.name) like ?', [$like])
                 ->when($type->hasListColumn('draft'), fn ($query) => $query->orWhereRaw('lower(draft.doc_no) like ?', [$like]))
                 ->when($type->hasListColumn('branch'), fn ($query) => $query->orWhereRaw('lower(branch.name) like ?', [$like]))))
@@ -148,6 +155,8 @@ final class Documents
      * The header facts of a document (from find()), as the details page and its
      * print view show them. Empty values are skipped by x-transaction-summary.
      * The print leaves out the bookkeeping rows (from draft, created by / on).
+     * `key` / `icon` are for the print header (x-print-summary): the customer
+     * large, the rows with an icon beside it, the rest below.
      *
      * @param  array<string, mixed>  $document
      * @return list<array{label: string, value: mixed}>
@@ -157,21 +166,29 @@ final class Documents
         $decision = $document['decision'];
 
         return [
-            ['label' => __('transactions.details.customer'), 'value' => $document['customer']],
-            ['label' => __('transactions.details.branch'), 'value' => $document['branch'] ?? null],
-            ...($ui->requiresDestination()
-                ? [
+            ['label' => __('transactions.details.customer'), 'value' => $document['customer'], 'key' => 'customer'],
+            // Delivery notes only (the Order's branch); a receipt has none, even one confirmed from an older draft that had one.
+            ['label' => __('transactions.details.branch'), 'value' => $ui->hasListColumn('branch') ? ($document['branch'] ?? null) : null, 'icon' => 'location_on'],
+            ...match (true) {
+                // Printed as one "From → To" row.
+                $ui->requiresDestination() && $print => [[
+                    'label' => __('transactions.details.warehouse'),
+                    'value' => __('print.from_to', ['from' => $document['warehouse'], 'to' => $document['to_warehouse']]),
+                    'icon' => 'warehouse',
+                ]],
+                $ui->requiresDestination() => [
                     ['label' => __('transactions.details.from_warehouse'), 'value' => $document['warehouse']],
                     ['label' => __('transactions.details.to_warehouse'), 'value' => $document['to_warehouse']],
-                ]
-                : [['label' => __('transactions.details.warehouse'), 'value' => $document['warehouse']]]),
-            ['label' => __('transactions.details.date'), 'value' => Format::date($document['date'])],
+                ],
+                default => [['label' => __('transactions.details.warehouse'), 'value' => $document['warehouse'], 'icon' => 'warehouse']],
+            },
+            ['label' => __('transactions.details.date'), 'value' => Format::date($document['date']), 'icon' => 'calendar_today'],
             ...($ui->dispatchReceive() && $document['dispatched_at'] ? [['label' => __('transfers.details.dispatched_on'), 'value' => Format::dateTime($document['dispatched_at'])]] : []),
             ...($ui->dispatchReceive() && $document['received_at'] ? [['label' => __('transfers.details.received_on'), 'value' => Format::dateTime($document['received_at'])]] : []),
             // Delivery notes: when it left and arrived, and who took it.
             ...($ui->deliverySteps() && $document['dispatched_at'] ? [['label' => __('deliveries.details.dispatched_on'), 'value' => Format::dateTime($document['dispatched_at'])]] : []),
             ...($ui->deliverySteps() && $document['delivered_at'] ? [['label' => __('deliveries.details.delivered_on'), 'value' => Format::dateTime($document['delivered_at'])]] : []),
-            ...($ui->deliverySteps() ? [
+            ...($ui->deliverySteps() && ! $print ? [
                 ['label' => __('deliveries.details.driver'), 'value' => $document['driver_name']],
                 ['label' => __('deliveries.details.driver_phone'), 'value' => $document['driver_phone'], 'ltr' => true],
                 ['label' => __('deliveries.details.truck'), 'value' => $document['truck_no'], 'ltr' => true],
@@ -183,12 +200,28 @@ final class Documents
             ...($decision ? [['label' => __($decision['approved'] ? 'stock.approval.approved_by' : 'stock.approval.rejected_by'), 'value' => $decision['by']]] : []),
             ...($decision['reason'] ?? null ? [['label' => __('stock.approval.rejection_reason'), 'value' => $decision['reason']]] : []),
             ['label' => __('transactions.details.reference_note'), 'value' => $document['note']],
+            // The number it had before `operations:renumber` (on older papers).
+            ['label' => __('transactions.details.previous_no'), 'value' => $document['old_reference'] ?? null, 'ltr' => true],
             ...($print ? [] : [
                 ['label' => __('transactions.details.from_order'), 'value' => $document['draft'] ?? null, 'ltr' => true, 'url' => $document['draft_url'] ?? null],
                 ['label' => __('transactions.details.created_by'), 'value' => $document['created_by']],
                 ['label' => __('transactions.details.created_on'), 'value' => Format::dateTime($document['created_at'])],
             ]),
         ];
+    }
+
+    /**
+     * The current number of a document the user may see, found by the number
+     * it had before `operations:renumber`; null if there is none.
+     */
+    public static function renamed(TypeUi $type, string $reference): ?string
+    {
+        $current = StockTransaction::query()
+            ->where('transaction_type', $type->code)
+            ->where('old_doc_no', $reference)
+            ->value('doc_no');
+
+        return is_string($current) ? $current : null;
     }
 
     /**
@@ -224,6 +257,7 @@ final class Documents
         return [
             'id' => $header->id,
             'reference' => $header->doc_no,
+            'old_reference' => $header->old_doc_no,
             'date' => CarbonImmutable::parse($header->document_date),
             'customer_id' => $header->customer_id,
             'customer' => $header->customer_name,

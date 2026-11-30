@@ -84,7 +84,7 @@ it('saves and edits a draft receipt without touching stock', function () {
 
     $lines = DB::table('stock_draft_line')->where('draft_id', $draft->id)->get();
 
-    expect($draft->doc_no)->toMatch('/^DRR-\d{4}-\d{6}$/')
+    expect($draft->doc_no)->toMatch('/^DRR-[A-Z0-9-]+-\d{4}-\d{6}$/')
         ->and($draft->status)->toBe('DRAFT')
         ->and($draft->fresh()->warehouse_id)->toBe($this->depot->id)
         ->and($lines)->toHaveCount(1)
@@ -109,7 +109,9 @@ it('confirms a draft receipt as one receipt in its warehouse, linked to the draf
         ->and($documents[0]->warehouse_id)->toBe($this->depot->id)
         ->and($documents[0]->status)->toBe('POSTED')
         ->and($documents[0]->transaction_type)->toBe('IN')
-        ->and(DB::table('stock_transaction')->where('draft_id', $draft->id)->where('customer_branch_id', $this->branch->id)->count())->toBe(1)
+        ->and(DB::table('stock_transaction')->where('draft_id', $draft->id)->whereNull('customer_branch_id')->count())->toBe(1)
+        // A draft receipt has no branch, even when one is sent.
+        ->and(DB::table('stock_draft')->where('id', $draft->id)->value('customer_branch_id'))->toBeNull()
         ->and(DB::table('stock_transaction_line')->where('transaction_id', $documents[0]->id)->count())->toBe(5)
         ->and($this->stock->balance('BEANS', warehouse: $this->depot))->toBe(34.0)
         ->and($this->stock->balance('YOGURT', warehouse: $this->depot))->toBe(12.0)
@@ -270,10 +272,13 @@ it('keeps a customer user to their customer and their branches', function () {
     $portal->branches()->attach($this->branch->id);
     $portal = $portal->fresh();
 
-    $mine = $this->drafts->save(draftOf($this, 'IN', [draftLine($this->stock, 'BEANS', 1)]), $portal);
-    $theirs = $this->drafts->save(draftOf($this, 'IN', [draftLine($this->stock, 'BEANS', 1)], branch: $uptown), $this->stock->user);
+    $this->stock->post('IN', [$this->stock->line('BEANS', 10)]);
 
-    expect(fn () => $this->drafts->save(draftOf($this, 'IN', [draftLine($this->stock, 'BEANS', 1)], branch: $uptown), $portal))
+    // Orders: only for their own branches.
+    $mine = $this->drafts->save(draftOf($this, 'OUT', [draftLine($this->stock, 'BEANS', 1)]), $portal);
+    $theirs = $this->drafts->save(draftOf($this, 'OUT', [draftLine($this->stock, 'BEANS', 1)], branch: $uptown), $this->stock->user);
+
+    expect(fn () => $this->drafts->save(draftOf($this, 'OUT', [draftLine($this->stock, 'BEANS', 1)], branch: $uptown), $portal))
         ->toThrow(NotAllowed::class)
         // Customers can't confirm their own drafts by default.
         ->and(fn () => $this->drafts->confirm($mine, $portal))->toThrow(NotAllowed::class)
@@ -282,15 +287,35 @@ it('keeps a customer user to their customer and their branches', function () {
         ->and(fn () => DB::transaction(fn () => $portal->branches()->attach(CustomerBranch::create(['customer_id' => $other->id, 'code' => 'X', 'name' => 'X'])->id)))
         ->toThrow(QueryException::class);
 
+    // Draft receipts have no branch: the branch limit doesn't apply, any of their customer's is theirs.
+    $receipt = $this->drafts->save(draftOf($this, 'IN', [draftLine($this->stock, 'BEANS', 1)], branch: $uptown), $portal);
+    $staffReceipt = $this->drafts->save(draftOf($this, 'IN', [draftLine($this->stock, 'BEANS', 1)]), $this->stock->user);
+
+    expect(DB::table('stock_draft')->whereIn('id', [$receipt->id, $staffReceipt->id])->whereNotNull('customer_branch_id')->count())->toBe(0);
+
     $this->actingAs($portal);
-    expect(StockDraft::pluck('id')->all())->toBe([$mine->id]);
+    expect(StockDraft::orderBy('id')->pluck('id')->all())->toBe([$mine->id, $receipt->id, $staffReceipt->id]);
 
     $this->actingAs(userWithRole('OPERATOR', $this->depot));
     expect(StockDraft::count())->toBe(0);
 
     $this->actingAs(userWithRole('OPERATOR', $this->stock->warehouse));
-    expect(StockDraft::count())->toBe(2)
+    expect(StockDraft::count())->toBe(4)
         ->and($theirs->exists)->toBeTrue();
+});
+
+it('still requires a branch on an order, also in the database', function () {
+    $this->stock->post('IN', [$this->stock->line('BEANS', 10)]);
+    $input = draftOf($this, 'OUT', [draftLine($this->stock, 'BEANS', 1)]);
+    $noBranch = new DraftInput('OUT', $input->customerId, null, $input->warehouseId, $input->date, null, $input->lines, deliveryDate: $input->deliveryDate, priority: 'NORMAL');
+
+    expect(fn () => $this->drafts->save($noBranch, $this->stock->user))->toThrow(PostingRejected::class);
+
+    $order = $this->drafts->save($input, $this->stock->user);
+
+    // ck_stock_draft_branch (in a savepoint, so the refusal doesn't abort the test's transaction).
+    expect(fn () => DB::transaction(fn () => DB::table('stock_draft')->where('id', $order->id)->update(['customer_branch_id' => null])))
+        ->toThrow(QueryException::class);
 });
 
 it('lets staff use any branch and treats a user without a customer as staff', function () {

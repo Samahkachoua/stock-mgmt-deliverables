@@ -8,9 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One of a customer's branches (shop, site). Draft receipts say which branch
- * the goods come from, orders which branch they go to; information only,
- * stock is never kept per branch.
+ * One of a customer's branches (shop, site). Orders say which branch the
+ * goods go to (draft receipts and receipts have no branch); information
+ * only, stock is never kept per branch.
  *
  * @property string $id
  * @property string $customer_id
@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $name
  * @property string|null $address
  * @property bool $active
- * @property string|null $warehouse_id where an Order / Draft receipt for the branch starts; required in the form, null on branches from before it existed
+ * @property string|null $warehouse_id where an Order for the branch starts; required in the form, null on branches from before it existed
  */
 class CustomerBranch extends Model
 {

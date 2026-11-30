@@ -14,6 +14,8 @@ use App\Support\Format;
 use App\Support\Notify;
 use App\Support\Transactions\TransactionTypes;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
@@ -57,6 +59,14 @@ class DraftPage extends Component
     {
         $this->type = DraftTypes::get($type)->code;
         $this->reference = $reference;
+
+        // A link with the number from before `operations:renumber`.
+        $current = DraftDocuments::renamed($this->kind(), $reference);
+
+        if ($current !== null) {
+            throw new HttpResponseException(new RedirectResponse($this->kind()->route('show', $current), 301));
+        }
+
         $this->version = (string) ($this->draft()['version'] ?? '');
     }
 

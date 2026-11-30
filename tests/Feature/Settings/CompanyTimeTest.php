@@ -74,7 +74,7 @@ it('numbers documents by the year in the company time zone', function () {
     CarbonImmutable::setTestNow(CarbonImmutable::parse('2027-01-01 00:30', 'Asia/Beirut'));
     $stock = Stock::create();
 
-    expect($stock->post('IN', [$stock->line('BEANS', 1)], date: CompanyTime::today())->doc_no)->toStartWith('REC-2027-');
+    expect($stock->post('IN', [$stock->line('BEANS', 1)], date: CompanyTime::today())->doc_no)->toStartWith('REC-ACME-2027-');
 });
 
 it('stores times in UTC and shows them in the company time zone', function () {

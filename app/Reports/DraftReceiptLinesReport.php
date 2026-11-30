@@ -28,6 +28,12 @@ final class DraftReceiptLinesReport extends DraftLinesReport
         return 'IN';
     }
 
+    /** Draft receipts have no customer branch. */
+    protected function hasBranch(): bool
+    {
+        return false;
+    }
+
     protected function createdLabel(): string
     {
         return 'reports.columns.receipt';

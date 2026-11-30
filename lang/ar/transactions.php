@@ -288,6 +288,7 @@ return [
         'date' => 'التاريخ',
         'reason' => 'السبب',
         'reference_note' => 'ملاحظة مرجعية',
+        'previous_no' => 'الرقم السابق',
         'created_by' => 'أنشأه',
         'created_on' => 'تاريخ الإنشاء',
         'branch' => 'الفرع',

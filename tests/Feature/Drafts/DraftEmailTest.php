@@ -131,8 +131,11 @@ it('emails a draft receipt when it is added, changed or cancelled to whoever can
     expect(orderEmailsTo(DraftEmail::CANCELLED))->toBe($withNoOrders);
 
     $html = (new DraftEmail($receipt->id, DraftEmail::CANCELLED))->render();
-    expect($html)->toContain('Draft receipt '.$receipt->doc_no, 'was cancelled', 'Not coming', 'From branch', 'Downtown', 'Open draft receipt', route('draft-receipts.show', ['reference' => $receipt->doc_no]))
-        ->and($html)->not->toContain('Open order');
+    expect($html)->toContain('Draft receipt '.$receipt->doc_no, 'was cancelled', 'Not coming', 'Open draft receipt', route('draft-receipts.show', ['reference' => $receipt->doc_no]))
+        // A draft receipt has no branch.
+        ->and($html)->not->toContain('Open order')
+        ->and($html)->not->toContain('From branch')
+        ->and($html)->not->toContain('Downtown');
 
     // An order goes to the order list: not to $noOrders, but to $noReceipts.
     Mail::fake();

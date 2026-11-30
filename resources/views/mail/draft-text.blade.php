@@ -6,7 +6,9 @@
 {!! __('drafts.mail.reason') !!}: {!! $draft['reason'] !!}
 @endif
 {!! __('drafts.mail.customer') !!}: {!! $draft['customer'] !!}
+@if (filled($draft['branch']))
 {!! $draft['branch_label'] !!}: {!! $draft['branch'] !!}
+@endif
 {!! __('drafts.mail.warehouse') !!}: {!! $draft['warehouse'] !!}
 {!! __('drafts.mail.date') !!}: {!! $draft['date'] !!}
 @if (filled($draft['delivery_date']))

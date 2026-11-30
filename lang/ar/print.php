@@ -2,14 +2,19 @@
 
 // Print views (resources/views/components/layouts/print.blade.php).
 return [
-    'prepared_by' => 'أعدّه',
-    'received_by' => 'استلمه',
-    'signature' => 'الاسم والتوقيع والتاريخ',
-    'printed_by' => 'طبعه :name في :date',
+    'signature' => 'التوقيع',
+    'remark' => 'ملاحظة',
+    'from_to' => ':from ← :to',
+
+    'letterhead' => [
+        'location' => 'المملكة العربية السعودية، الرياض',
+        'tagline' => 'التميّز في كل ميل',
+    ],
 
     'lines' => [
         'sku' => 'رمز الصنف',
-        'description' => 'الوصف',
+        'item' => 'الصنف',
+        'expiry' => 'الانتهاء',
         'unit' => 'وحدة القياس',
         'qty' => 'الكمية',
     ],

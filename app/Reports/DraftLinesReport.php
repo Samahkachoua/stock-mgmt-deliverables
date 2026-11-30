@@ -23,6 +23,12 @@ abstract class DraftLinesReport extends Report
     /** Header of the "created when confirmed" column (Delivery notes / Receipts). */
     abstract protected function createdLabel(): string;
 
+    /** The drafts name a customer branch (orders). */
+    protected function hasBranch(): bool
+    {
+        return true;
+    }
+
     /** The report shows the quantity in the base unit next to the one entered. */
     protected function showsBaseQuantity(): bool
     {
@@ -30,7 +36,7 @@ abstract class DraftLinesReport extends Report
     }
 
     /**
-     * Columns after the branch, before the item.
+     * Columns after the customer (and branch), before the item.
      *
      * @return array<string, array{label: string, align?: string, priority?: int, card?: string}>
      */
@@ -61,7 +67,7 @@ abstract class DraftLinesReport extends Report
             Filter::select('status', 'reports.filters.status', $statuses),
             Filter::warehouse(),
             Filter::customer(),
-            Filter::branch(),
+            ...($this->hasBranch() ? [Filter::branch()] : []),
         ];
     }
 
@@ -73,7 +79,7 @@ abstract class DraftLinesReport extends Report
             'status' => ['label' => 'reports.columns.status', 'card' => 'badge'],
             'warehouse' => ['label' => 'reports.columns.warehouse', 'priority' => 2],
             'customer' => ['label' => 'reports.columns.customer', 'priority' => 2],
-            'branch' => ['label' => 'reports.columns.branch', 'priority' => 2],
+            ...($this->hasBranch() ? ['branch' => ['label' => 'reports.columns.branch', 'priority' => 2]] : []),
             ...$this->extraColumns(),
             'item' => ['label' => 'reports.columns.item'],
             'code' => ['label' => 'reports.columns.code', 'priority' => 2, 'card' => 'hide'],
@@ -96,7 +102,7 @@ abstract class DraftLinesReport extends Report
             ->join('unit as un', 'un.id', '=', 'l.unit_id')
             ->join('warehouse as w', 'w.id', '=', 'stock_draft.warehouse_id')
             ->join('customer as c', 'c.id', '=', 'stock_draft.customer_id')
-            ->join('customer_branch as b', 'b.id', '=', 'stock_draft.customer_branch_id')
+            ->leftJoin('customer_branch as b', 'b.id', '=', 'stock_draft.customer_branch_id')
             ->join('app_user as u', 'u.id', '=', 'stock_draft.created_by')
             ->where('stock_draft.transaction_type', $this->type())
             ->whereIn('stock_draft.warehouse_id', $this->warehouseIds($filters, $user))
@@ -104,7 +110,7 @@ abstract class DraftLinesReport extends Report
             ->tap(fn ($query) => $this->whereItem($query, $filters['search'], 'l.product_id'))
             ->when($filters['status'] !== '', fn ($query) => $query->where('stock_draft.status', $filters['status']))
             ->when($filters['customer'] !== '', fn ($query) => $query->where('stock_draft.customer_id', $filters['customer']))
-            ->when($filters['branch'] !== '', fn ($query) => $query->where('stock_draft.customer_branch_id', $filters['branch']))
+            ->when($this->hasBranch() && ($filters['branch'] ?? '') !== '', fn ($query) => $query->where('stock_draft.customer_branch_id', $filters['branch']))
             ->select([
                 'stock_draft.id', 'stock_draft.doc_no', 'stock_draft.document_date', 'stock_draft.status',
                 'stock_draft.delivery_date', 'stock_draft.priority',
@@ -128,7 +134,7 @@ abstract class DraftLinesReport extends Report
             'status' => ['text' => DraftTypes::statusLabel($row->status), 'tone' => config('transactions.draft_statuses.'.$row->status.'.token') ?? 'cancelled'],
             'warehouse' => (string) $row->warehouse_name,
             'customer' => (string) $row->customer_name,
-            'branch' => (string) $row->branch_name,
+            ...($this->hasBranch() ? ['branch' => (string) $row->branch_name] : []),
             ...$this->extraCells($row),
             'item' => ['text' => $product->name(), 'strong' => true],
             'code' => ['text' => $product->sku, 'ltr' => true],

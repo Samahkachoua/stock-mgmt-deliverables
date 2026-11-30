@@ -186,6 +186,9 @@ return [
     |   delivery  true: the draft has a delivery date and a priority (orders)
     |   list_total true: the list shows a "Total quantity" column and footer
     |             (the ordered quantity in base units, "212 Piece")
+    |   branch    true: the draft names the customer branch the goods go to
+    |             (orders; required, and it limits branch-linked customer users).
+    |             Without it (draft receipts) there is no Branch field at all
     |
     */
     'drafts' => [
@@ -219,6 +222,8 @@ return [
             'notify' => 'notify_new_orders',
             // Asks for a delivery date and a priority.
             'delivery' => true,
+            // Asks for the customer branch the goods go to.
+            'branch' => true,
             'list_total' => true,
         ],
     ],

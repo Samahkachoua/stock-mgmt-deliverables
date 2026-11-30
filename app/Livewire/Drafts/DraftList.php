@@ -131,7 +131,8 @@ class DraftList extends Component
             'rows' => $rows = $this->rowsOnceLoaded(fn () => $this->drafts($kind, $draftsFirst && $this->status === '')),
             'total' => $rows->isEmpty() ? null : $this->total($kind),
             'customers' => Customer::where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
-            'branches' => $this->branchOptions(),
+            // Orders only: draft receipts have no branch (no filter).
+            'branches' => $kind->hasBranch() ? $this->branchOptions() : null,
             'statuses' => DraftTypes::statusOptions(),
             'draftsFirst' => $draftsFirst,
             'dateError' => $this->dates()->invalid(),
@@ -191,7 +192,7 @@ class DraftList extends Component
         return [
             'search' => $this->search,
             'customer' => Ids::valid($this->customer) ? $this->customer : '',
-            'branch' => Ids::valid($this->branch) ? $this->branch : '',
+            'branch' => $this->kind()->hasBranch() && Ids::valid($this->branch) ? $this->branch : '',
             'status' => array_key_exists($this->status, DraftTypes::statusOptions()) ? $this->status : '',
             'dates' => $this->dates(),
         ];

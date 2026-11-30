@@ -126,6 +126,15 @@ final class DraftUi
         return (bool) ($this->config['delivery'] ?? false);
     }
 
+    /**
+     * The draft names the customer branch the goods go to (orders). Draft
+     * receipts have no branch: no field, no branch limit, no branch column.
+     */
+    public function hasBranch(): bool
+    {
+        return (bool) ($this->config['branch'] ?? false);
+    }
+
     /** Stock comes in (receipt): expiry dates typed, serials typed. */
     public function receives(): bool
     {

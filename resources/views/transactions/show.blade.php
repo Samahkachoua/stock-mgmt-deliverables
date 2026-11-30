@@ -28,7 +28,8 @@
 
 <x-layouts.app :title="$document['reference']">
     <div class="flex flex-col gap-section">
-        <x-page-header :type="$ui" :title="$document['reference']" :back="$ui->route()" :back-label="$ui->label('title')" ltr>
+        <x-page-header :type="$ui" :title="$document['reference']" :back="$ui->route()" :back-label="$ui->label('title')" ltr
+            :create="$ui->creatable() && Gate::allows($ui->createPermission()) ? [$ui->label('new'), $ui->route('create')] : null">
             <x-slot:badge>
                 <x-status-badge :code="$status" :type="$ui" />
             </x-slot:badge>

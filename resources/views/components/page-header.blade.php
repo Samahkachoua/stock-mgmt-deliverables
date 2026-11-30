@@ -1,10 +1,13 @@
 {{--
     Page title with the type's icon and colour, an optional back link, a badge
     next to the title (e.g. status) and actions on the end side.
-    <x-page-header :type="$type" :title="..." :subtitle="..." :back="$url" :back-label="...">
+    <x-page-header :type="$type" :title="..." :subtitle="..." :back="$url" :back-label="..." :create="[$label, $url]">
         <x-slot:badge>...</x-slot:badge>
         <x-slot:actions>...</x-slot:actions>
     </x-page-header>
+    `create`: on a record page, [label, url] of the page that adds a new one of its
+    kind, shown as a breadcrumb right after the list (Home › Draft receipts ›
+    New Draft Receipt › DRR-…); null when the user may not create one.
 --}}
 @props([
     'title',
@@ -17,12 +20,17 @@
     'crumbs' => null,
     'crumb' => null,
     'breadcrumbs' => true,
+    'create' => null,
 ])
 
 @php
     $colours = $type?->colours();
     $icon ??= $type?->icon();
     $crumbs ??= $back ? [[$backLabel, $back]] : [];
+    // "New …" right after the list: Home › Draft receipts › New Draft Receipt › DRR-…
+    if ($create) {
+        array_splice($crumbs, min(1, count($crumbs)), 0, [$create]);
+    }
     // A custom current name ("Edit") is plain text; the title itself keeps its direction.
     $crumbLtr = $crumb === null && $ltr;
     $crumb ??= $title;

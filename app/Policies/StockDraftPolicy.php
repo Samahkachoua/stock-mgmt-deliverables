@@ -74,6 +74,6 @@ class StockDraftPolicy
 
     private function header(StockDraft $draft): object
     {
-        return (object) $draft->only(['id', 'customer_id', 'customer_branch_id', 'warehouse_id', 'created_by']);
+        return (object) $draft->only(['id', 'transaction_type', 'customer_id', 'customer_branch_id', 'warehouse_id', 'created_by']);
     }
 }

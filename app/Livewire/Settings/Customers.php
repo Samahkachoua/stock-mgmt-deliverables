@@ -32,7 +32,8 @@ class Customers extends MasterDataPage
     protected function rules(): array
     {
         return [
-            'form.code' => ['required', 'string', 'max:20', Rule::unique('customer', 'code')->ignore($this->editing ?: null)],
+            // Part of every operation number (DN-ACME-2026-000045): letters, digits and "-" only.
+            'form.code' => ['required', 'string', 'max:20', 'regex:/^[A-Za-z0-9-]+$/', Rule::unique('customer', 'code')->ignore($this->editing ?: null)],
             'form.name' => ['required', 'string', 'max:150'],
             'form.contact_email' => ['nullable', 'string', 'email', 'max:255'],
             'form.contact_phone' => ['nullable', 'string', 'max:50', 'regex:/^[0-9+()\-.\s]+$/'],
@@ -45,6 +46,7 @@ class Customers extends MasterDataPage
         return [
             'form.code.required' => __('settings.customers.errors.code_required'),
             'form.code.max' => __('settings.errors.too_long', ['max' => 20]),
+            'form.code.regex' => __('settings.customers.errors.code_invalid'),
             'form.code.unique' => __('settings.customers.errors.code_taken'),
             'form.name.required' => __('settings.customers.errors.name_required'),
             'form.name.max' => __('settings.errors.too_long', ['max' => 150]),

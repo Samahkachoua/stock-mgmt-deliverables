@@ -5,7 +5,8 @@
 @endphp
 
 <div class="flex flex-col gap-section">
-    <x-page-header :type="$kind" :title="$draft['reference']" :subtitle="$kind->label('singular')" :back="$kind->route()" :back-label="$kind->label('title')" ltr>
+    <x-page-header :type="$kind" :title="$draft['reference']" :subtitle="$kind->label('singular')" :back="$kind->route()" :back-label="$kind->label('title')" ltr
+        :create="Gate::allows($kind->createPermission()) ? [$kind->label('new'), $kind->route('create')] : null">
         <x-slot:badge>
             <x-draft-status-badge :code="$draft['status']" />
         </x-slot:badge>

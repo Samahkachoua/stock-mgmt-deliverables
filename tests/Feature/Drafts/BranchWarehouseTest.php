@@ -10,9 +10,9 @@ use Tests\Support\Stock;
 
 /*
  * A branch is served by one warehouse (customer_branch.warehouse_id, required
- * in Settings › Branches). Choosing the branch on an Order or a Draft receipt
- * moves the draft to that warehouse; the user may still switch to another of
- * theirs.
+ * in Settings › Branches). Choosing the branch on an Order moves the draft to
+ * that warehouse; the user may still switch to another of theirs. A Draft
+ * receipt has no branch: it starts on the user's default warehouse.
  */
 
 beforeEach(function () {
@@ -58,10 +58,10 @@ it('requires the warehouse of a branch and lists it', function () {
         ->assertHasErrors(['form.warehouse_id' => 'required']);
 });
 
-// Order and Draft receipt
+// Order
 
-it('moves the draft to the branch warehouse, and lets the user switch to another of theirs', function (string $type) {
-    $form = Livewire::actingAs($this->stock->user)->test(DraftForm::class, ['type' => $type])
+it('moves the draft to the branch warehouse, and lets the user switch to another of theirs', function () {
+    $form = Livewire::actingAs($this->stock->user)->test(DraftForm::class, ['type' => 'OUT'])
         ->assertSet('warehouseId', $this->stock->warehouse->id)
         ->call('chooseCustomer', $this->stock->customer->id)
         ->set('branchId', $this->downtown->id)
@@ -76,10 +76,11 @@ it('moves the draft to the branch warehouse, and lets the user switch to another
         ->assertSet('warehouseId', $this->depot->id)
         ->assertSet('branchId', $this->uptown->id)
         ->assertSee(__('drafts.form.branch_warehouse', ['branch' => 'Uptown', 'warehouse' => $this->stock->warehouse->name]));
-})->with(['OUT', 'IN']);
+});
 
 it('asks before the branch warehouse clears lines already entered', function () {
-    $form = Livewire::actingAs($this->stock->user)->test(DraftForm::class, ['type' => 'IN'])
+    $this->stock->post('IN', [$this->stock->line('BEANS', 10)]);
+    $form = Livewire::actingAs($this->stock->user)->test(DraftForm::class, ['type' => 'OUT'])
         ->call('chooseCustomer', $this->stock->customer->id)
         ->set('branchId', $this->uptown->id);
     [$row] = array_keys($form->get('lines'));
@@ -111,4 +112,19 @@ it('starts on the warehouse of the only branch a customer has', function () {
     Livewire::actingAs($this->stock->user)->test(DraftForm::class, ['type' => 'OUT'])
         ->call('chooseCustomer', $customer->id)
         ->assertSet('warehouseId', $this->depot->id);
+});
+
+// Draft receipt: no branch
+
+it('has no branch on a draft receipt: it stays on the default warehouse', function () {
+    // Even a customer with one branch served by another warehouse.
+    $customer = Customer::factory()->create(['name' => 'Solo Foods']);
+    CustomerBranch::create(['customer_id' => $customer->id, 'code' => 'S1', 'name' => 'Solo', 'warehouse_id' => $this->depot->id]);
+
+    Livewire::actingAs($this->stock->user)->test(DraftForm::class, ['type' => 'IN'])
+        ->call('chooseCustomer', $customer->id)
+        ->assertSet('branchId', '')
+        ->assertSet('warehouseId', $this->stock->warehouse->id)
+        ->assertDontSeeHtml('id="field-branch"')
+        ->assertDontSee(__('drafts.types.order.branch'));
 });

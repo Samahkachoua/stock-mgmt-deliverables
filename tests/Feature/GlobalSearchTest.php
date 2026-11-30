@@ -128,7 +128,8 @@ it('finds serial numbers and batches in stock and opens the item’s stock', fun
 it('needs stock.view for items, customers, serials and batches', function () {
     $this->actingAs(userWithPermissions($this->stock->warehouse, ['stock.in.view']));
 
-    expect(array_keys(found('acme')))->toBe([])
+    // Not "acme": document numbers carry the customer code (REC-ACME-...).
+    expect(array_keys(found('acme foods')))->toBe([])
         ->and(array_keys(found('SN-AB')))->toBe([])
         ->and(array_keys(found('beans')))->toBe([]);
 });

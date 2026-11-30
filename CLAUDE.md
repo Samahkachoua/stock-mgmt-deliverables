@@ -5,13 +5,25 @@ Multi-warehouse stock management for a logistics (3PL) company. Stock is
 always owned by a customer, never by the company running the warehouses.
 
 Naming: the OUT type is shown as **Delivery note** (`DN-`) and a draft of it as
-**Order** (`ORD-`); older documents keep their `ISS-` / `DRI-` numbers. Codes
-stay direction-based (`OUT`, `stock.out.*`, `draft.out.*`).
+**Order** (`ORD-`). Codes stay direction-based (`OUT`, `stock.out.*`, `draft.out.*`).
+Numbers are per customer: `DN-ACME-2026-000045` = prefix, customer code,
+year, that customer's own counter for the type (`doc_counter`, taken only by
+`App\Services\Stock\DocumentNumbers` inside the save transaction — never
+compute a number elsewhere). Settings › General decides whether a year
+restarts at 1 (`App\Support\DocNumbering`, off by default). Customer codes are
+letters, digits and `-`. Numbers from before (`DN-2026-000123`, `ISS-`, `DRI-`)
+were changed by `php artisan operations:renumber` and kept in `old_doc_no`:
+old links redirect, searches still find them.
 The general word on screen for these is **Operation** (ar عملية, fr opération),
 never "document" or "transaction" ("transaction" is kept free for billing);
 code and tables keep `transaction` / `document` names.
 A draft (Order / Draft receipt) has one warehouse, in its header
 (`stock_draft.warehouse_id`); confirming it creates one Delivery note / Receipt.
+Only an Order names a customer branch (required; `branch` in config/transactions.php
+`drafts`, `DraftUi::hasBranch()`, `ck_stock_draft_branch`): it starts the Order on
+the branch's warehouse and limits branch-linked customer users. A Draft receipt
+and a Receipt have no branch (no field, column, filter or email row); they start
+on the user's default warehouse and are open to every user of their customer.
 A Delivery note is only ever created by confirming an Order (no "New" page):
 Confirmed → Dispatched → Delivered (rule 14).
 

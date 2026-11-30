@@ -31,10 +31,10 @@
     <thead>
         <tr class="bg-print-head text-on-brand">
             <th scope="col" class="{{ $th }}">{{ __('print.lines.sku') }}</th>
-            <th scope="col" class="{{ $th }}">{{ __('print.lines.description') }}</th>
+            <th scope="col" class="{{ $th }}">{{ __('print.lines.item') }}</th>
             <th scope="col" class="{{ $th }}">{{ __('print.lines.unit') }}</th>
             @if ($expiries)
-                <th scope="col" class="{{ $th }}">{{ __('transactions.lines.expiry') }}</th>
+                <th scope="col" class="{{ $th }}">{{ __('print.lines.expiry') }}</th>
             @endif
             @if ($mode === 'transfer')
                 <th scope="col" class="{{ $th }}">{{ $sentLabel }}</th>

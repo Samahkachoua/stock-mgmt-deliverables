@@ -25,6 +25,8 @@ use App\Support\Format;
 use App\Support\Notify;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -37,7 +39,8 @@ use Livewire\Component;
  * New / edit form of a draft receipt or order. Like the transaction form
  * (customer first, rows appended as quantities are filled, the empty last row
  * never saved, Warehouse in the header starting on the user's default, lines
- * cleared after asking when it changes), plus a Branch. Saving touches no stock.
+ * cleared after asking when it changes); an order also names a Branch (a draft
+ * receipt has none, DraftUi::hasBranch()). Saving touches no stock.
  *
  * Receipt rows take what Receive takes (expiry date typed, serials typed);
  * order rows what a Delivery note takes, in the draft's warehouse (expiry date picked,
@@ -132,6 +135,11 @@ class DraftForm extends Component
         $this->type = $kind->code;
         $user = $this->user();
 
+        if ($reference !== null && ($current = DraftDocuments::renamed($kind, $reference)) !== null) {
+            // A link with the number from before `operations:renumber`.
+            throw new HttpResponseException(new RedirectResponse($kind->route('edit', $current), 301));
+        }
+
         if ($reference !== null) {
             $draft = DraftDocuments::find($kind, $reference) ?? abort(404);
             $this->authorize('update', $draft['model']);
@@ -139,7 +147,7 @@ class DraftForm extends Component
                 'reference' => $draft['reference'],
                 'version' => (string) $draft['version'],
                 'customerId' => $draft['customer_id'],
-                'branchId' => $draft['branch_id'],
+                'branchId' => $kind->hasBranch() ? (string) $draft['branch_id'] : '',
                 'warehouseId' => (string) $draft['warehouse_id'],
                 'date' => $draft['date']->toDateString(),
                 'note' => (string) $draft['note'],
@@ -469,7 +477,7 @@ class DraftForm extends Component
         return new DraftInput(
             type: $this->type,
             customerId: $this->customerId,
-            branchId: $this->branchId,
+            branchId: $this->kind()->hasBranch() && $this->branchId !== '' ? $this->branchId : null,
             warehouseId: $this->warehouseId,
             date: CarbonImmutable::parse($this->date),
             note: $this->note,
@@ -778,10 +786,13 @@ class DraftForm extends Component
             $errors['warehouse'] = __('drafts.errors.choose_warehouse');
         }
 
-        if ($this->branchId === '') {
-            $missing['branch'] = __('drafts.errors.branch_required');
-        } elseif (! array_key_exists($this->branchId, $this->branchOptions())) {
-            $errors['branch'] = __('drafts.errors.branch_required');
+        // Orders only: draft receipts have no branch.
+        if ($this->kind()->hasBranch()) {
+            if ($this->branchId === '') {
+                $missing['branch'] = __('drafts.errors.branch_required');
+            } elseif (! array_key_exists($this->branchId, $this->branchOptions())) {
+                $errors['branch'] = __('drafts.errors.branch_required');
+            }
         }
 
         if ($this->date === '') {
@@ -904,13 +915,14 @@ class DraftForm extends Component
     }
 
     /**
-     * Active branches of the chosen customer the user may use, id => name.
+     * Active branches of the chosen customer the user may use, id => name;
+     * none for a draft receipt (no branch).
      *
      * @return array<string, string>
      */
     private function branchOptions(): array
     {
-        if ($this->customerId === '') {
+        if ($this->customerId === '' || ! $this->kind()->hasBranch()) {
             return [];
         }
 
