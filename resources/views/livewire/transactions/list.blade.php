@@ -1,11 +1,11 @@
 @use('App\Support\Format')
 
 @php
-    // Tablet: Items and Created by go. Phone card: reference + status, then customer, date (and reason).
+    // Tablet: Items and Created by go. Phone card: reference + status, then date (and reason).
+    // No Customer column: the reference already carries the customer code (DN-ACME-2026-000045).
     $columns = [
         'reference' => ['label' => __('transactions.list.reference'), 'card' => 'title'],
-        'date' => ['label' => __('transactions.list.date')],
-        'customer' => ['label' => __('transactions.list.customer'), 'card' => 'lead'],
+        'date' => ['label' => __('transactions.list.date'), 'card' => 'lead'],
         // The customer branch of the Order (Delivery note).
         ...($ui->hasListColumn('branch') ? ['branch' => ['label' => __('transactions.list.branch')]] : []),
         ...($ui->requiresDestination() ? ['route' => ['label' => __('transactions.list.route')]] : []),
@@ -84,7 +84,6 @@
             <x-data-table.row wire:key="row-{{ $row['reference'] }}" :href="$ui->route('show', $row['reference'])" :label="__('transactions.list.open_document', ['reference' => $row['reference']])">
                 <x-data-table.cell col="reference" class="whitespace-nowrap"><span dir="ltr" class="tabular font-semibold text-fg">{{ $row['reference'] }}</span></x-data-table.cell>
                 <x-data-table.cell col="date" class="whitespace-nowrap text-fg">{{ Format::date($row['date']) }}</x-data-table.cell>
-                <x-data-table.cell col="customer" class="font-semibold text-fg"><bdi>{{ $row['customer'] }}</bdi></x-data-table.cell>
                 @if ($ui->hasListColumn('branch'))
                     <x-data-table.cell col="branch" class="text-fg">
                         @if ($row['branch'])

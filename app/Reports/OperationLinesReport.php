@@ -93,7 +93,6 @@ abstract class OperationLinesReport extends Report
             'reference' => ['label' => 'reports.columns.reference', 'card' => 'title'],
             ...($this->showsStatus() ? ['status' => ['label' => 'reports.columns.status', 'card' => 'badge']] : []),
             'warehouse' => ['label' => 'reports.columns.warehouse', 'priority' => 2],
-            'customer' => ['label' => 'reports.columns.customer', 'priority' => 2],
             ...($this->hasBranch() ? ['branch' => ['label' => 'reports.columns.branch', 'priority' => 2]] : []),
             'item' => ['label' => 'reports.columns.item'],
             'code' => ['label' => 'reports.columns.code', 'priority' => 2, 'card' => 'hide'],
@@ -115,7 +114,6 @@ abstract class OperationLinesReport extends Report
             ->join('stock_transaction_line as l', 'l.transaction_id', '=', 'stock_transaction.id')
             ->join('unit as un', 'un.id', '=', 'l.unit_id')
             ->join('warehouse as w', 'w.id', '=', 'stock_transaction.warehouse_id')
-            ->leftJoin('customer as c', 'c.id', '=', 'stock_transaction.customer_id')
             ->leftJoin('customer_branch as b', 'b.id', '=', 'stock_transaction.customer_branch_id')
             ->join('app_user as u', 'u.id', '=', 'stock_transaction.created_by')
             ->where('stock_transaction.transaction_type', $this->type())
@@ -130,7 +128,7 @@ abstract class OperationLinesReport extends Report
             ->select([
                 'stock_transaction.id', 'stock_transaction.doc_no', 'stock_transaction.document_date', 'stock_transaction.status',
                 'l.product_id', 'l.qty_entered', 'l.qty_base', 'l.expiry_date', 'l.batch_no', 'un.code as unit_code',
-                'w.name as warehouse_name', 'c.name as customer_name', 'b.name as branch_name', 'u.full_name as created_by_name',
+                'w.name as warehouse_name', 'b.name as branch_name', 'u.full_name as created_by_name',
             ])
             ->orderByDesc('stock_transaction.document_date')
             ->orderByDesc('stock_transaction.doc_no')
@@ -149,7 +147,6 @@ abstract class OperationLinesReport extends Report
             'reference' => $this->referenceCell($row->doc_no),
             ...($this->showsStatus() ? ['status' => ['text' => Statuses::label($row->status, $type), 'tone' => config('transactions.statuses.'.$row->status.'.token') ?? 'cancelled']] : []),
             'warehouse' => (string) $row->warehouse_name,
-            'customer' => (string) $row->customer_name,
             ...($this->hasBranch() ? ['branch' => (string) $row->branch_name] : []),
             'item' => ['text' => $product->name(), 'strong' => true],
             'code' => ['text' => $product->sku, 'ltr' => true],

@@ -1,15 +1,15 @@
 @use('App\Support\Format')
 
 @php
-    // Tablet: Warehouses, Items and Created by go. Phone card: reference + status, then customer, branch (orders), date (orders: delivery date hidden on tablet, priority kept).
+    // Tablet: Warehouses, Items and Created by go. Phone card: reference + status, then branch (orders), date (orders: delivery date hidden on tablet, priority kept).
+    // No Customer column: the reference already carries the customer code (ORD-ACME-2026-000045).
     $columns = [
         'reference' => ['label' => __('transactions.list.reference'), 'card' => 'title'],
-        'date' => ['label' => __('transactions.list.date')],
+        'date' => ['label' => __('transactions.list.date'), ...($kind->hasBranch() ? [] : ['card' => 'lead'])],
         // Orders: when to deliver and how urgent.
         ...($kind->hasDelivery() ? ['delivery_date' => ['label' => $kind->label('delivery_date'), 'priority' => 2]] : []),
-        'customer' => ['label' => __('transactions.list.customer'), 'card' => 'lead'],
         // Orders only: the branch the goods go to (draft receipts have none).
-        ...($kind->hasBranch() ? ['branch' => ['label' => $kind->label('branch')]] : []),
+        ...($kind->hasBranch() ? ['branch' => ['label' => $kind->label('branch'), 'card' => 'lead']] : []),
         'warehouse' => ['label' => __('drafts.list.warehouse'), 'priority' => 2, 'card' => 'hide'],
         'items' => ['label' => __('transactions.list.items'), 'align' => 'end', 'priority' => 2, 'card' => 'hide'],
         ...($kind->hasListTotal() ? ['total' => ['label' => __('transactions.list.total'), 'align' => 'end', 'card' => 'hide']] : []),
@@ -80,7 +80,6 @@
                         @endif
                     </x-data-table.cell>
                 @endif
-                <x-data-table.cell col="customer" class="font-semibold text-fg"><bdi>{{ $row['customer'] }}</bdi></x-data-table.cell>
                 @if ($kind->hasBranch())
                     <x-data-table.cell col="branch" class="text-fg"><bdi>{{ $row['branch'] }}</bdi></x-data-table.cell>
                 @endif

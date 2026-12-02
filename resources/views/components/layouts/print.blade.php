@@ -16,7 +16,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }} · {{ config('app.name') }}</title>
+    {{-- The browser names the saved PDF after the title: the operation only, no app name. --}}
+    <title>{{ $title }}</title>
     <x-favicons />
 
     {{-- Tokens and fonts only: no theme script, so the page stays light. --}}

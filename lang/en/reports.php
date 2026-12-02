@@ -72,7 +72,7 @@ return [
         'quantity_change' => 'Quantity (+/−)',
         'last_moved' => 'Last movement',
         'days_idle' => 'Not moved for',
-        'qty_entered' => 'Quantity (as entered)',
+        'qty_entered' => 'Quantity',
         'delivered' => 'Delivered',
         'order' => 'Order',
         'delivery_note' => 'Delivery note',

@@ -18,6 +18,7 @@ use App\Services\Stock\Exceptions\DuplicateLine;
 use App\Support\Format;
 use App\Support\Permissions;
 use App\Support\StorageStatuses;
+use App\Support\Transactions\TransactionTypes;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
@@ -475,6 +476,22 @@ it('prints each item’s storage status on a draft', function () {
         ->assertSee(StorageStatuses::label('AMBIENT'));
 });
 
+it('names the printed file after the reference and the branch, without the app name', function () {
+    $this->stock->post('IN', [$this->stock->line('BEANS', 10)]);
+    $order = savedDraft($this, 'OUT', [1]);
+    $receipt = savedDraft($this, 'IN', [1]);
+
+    $this->actingAs($this->stock->user)->get(route('orders.print', $order->doc_no))
+        ->assertOk()
+        ->assertSee('<title>'.e($order->doc_no.' - '.$this->branch->name).'</title>', false)
+        ->assertDontSee('<title>'.e($order->doc_no).' · ', false);
+
+    // A draft receipt has no branch: the reference alone.
+    $this->actingAs($this->stock->user)->get(route('draft-receipts.print', $receipt->doc_no))
+        ->assertOk()
+        ->assertSee('<title>'.e($receipt->doc_no).'</title>', false);
+});
+
 it('shows on the list the draft each document came from, and finds it by that number', function (string $type, string $label) {
     $this->stock->post('IN', [$this->stock->line('BEANS', 10)]);
     $draft = savedDraft($this, $type, [4]);
@@ -504,6 +521,22 @@ it('shows on the list the draft each document came from, and finds it by that nu
     'delivery note: its order' => ['OUT', 'drafts.types.order.singular'],
     'receipt: its draft receipt' => ['IN', 'drafts.types.receipt.singular'],
 ]);
+
+it('prints on a delivery note the order it came from', function () {
+    $this->stock->post('IN', [$this->stock->line('BEANS', 10)]);
+    $order = savedDraft($this, 'OUT', [4]);
+
+    Livewire::actingAs($this->stock->user)
+        ->test(DraftPage::class, ['type' => 'OUT', 'reference' => $order->doc_no])
+        ->call('confirmDraft')
+        ->assertHasNoErrors();
+
+    $deliveryNote = DB::table('stock_transaction')->where('draft_id', $order->id)->value('doc_no');
+
+    $this->actingAs($this->stock->user)->get(TransactionTypes::get('OUT')->route('print', $deliveryNote))
+        ->assertOk()
+        ->assertSeeInOrder([__('transactions.details.from_order').':', $order->doc_no]);
+});
 
 it('shows the branch of its order on the delivery note list, and finds it by that branch', function () {
     $this->stock->post('IN', [$this->stock->line('BEANS', 10)]);
@@ -571,8 +604,8 @@ it('asks an order for a delivery date and a priority, and shows them on the list
     $today = CarbonImmutable::today()->toDateString();
 
     $form = draftForm($this, 'OUT')
-        // Delivered on the order date at Normal priority unless changed.
-        ->assertSet('deliveryDate', $today)
+        // Delivered the day after the order date at Normal priority unless changed.
+        ->assertSet('deliveryDate', CarbonImmutable::today()->addDay()->toDateString())
         ->assertSet('priority', 'NORMAL')
         ->assertSee(__('drafts.types.order.delivery_date'))
         ->call('chooseCustomer', $this->stock->customer->id);
@@ -605,6 +638,41 @@ it('asks an order for a delivery date and a priority, and shows them on the list
     draftForm($this, 'OUT', $draft->doc_no)
         ->assertSet('priority', 'URGENT')
         ->assertSet('deliveryDate', CarbonImmutable::today()->addDays(2)->toDateString());
+});
+
+it('moves the delivery date with the order date until the user picks one', function () {
+    $this->stock->post('IN', [$this->stock->line('BEANS', 10)]);
+    $day = fn (int $days) => CarbonImmutable::today()->addDays($days)->toDateString();
+
+    $form = draftForm($this, 'OUT')
+        ->assertSet('deliveryDate', $day(1))
+        ->set('date', $day(3))
+        ->assertSet('deliveryDate', $day(4))
+        // Picked by the user: it stays while the order date is before it...
+        ->set('deliveryDate', $day(10))
+        ->set('date', $day(5))
+        ->assertSet('deliveryDate', $day(10))
+        // ...and moves to the next day once the order date passes it.
+        ->set('date', $day(12))
+        ->assertSet('deliveryDate', $day(13))
+        // Back to today; a same-day delivery can still be chosen.
+        ->set('date', $day(0))
+        ->set('deliveryDate', $day(0))
+        ->call('chooseCustomer', $this->stock->customer->id);
+
+    [$first] = array_keys($form->get('lines'));
+    $form->set("lines.$first.item", $this->stock->id('BEANS'))
+        ->set("lines.$first.qty", '2')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $draft = StockDraft::query()->where('transaction_type', 'OUT')->sole();
+    expect($draft->delivery_date)->toBe($day(0));
+
+    // Editing never moves a saved delivery date by itself.
+    draftForm($this, 'OUT', $draft->doc_no)
+        ->assertSet('deliveryDate', $day(0))
+        ->assertSet('deliveryDateChosen', true);
 });
 
 it('asks a draft receipt for neither a delivery date nor a priority', function () {

@@ -154,7 +154,8 @@ final class Documents
     /**
      * The header facts of a document (from find()), as the details page and its
      * print view show them. Empty values are skipped by x-transaction-summary.
-     * The print leaves out the bookkeeping rows (from draft, created by / on).
+     * The print leaves out the bookkeeping rows (from draft, created by / on),
+     * except a delivery note's Order.
      * `key` / `icon` are for the print header (x-print-summary): the customer
      * large, the rows with an icon beside it, the rest below.
      *
@@ -183,6 +184,8 @@ final class Documents
                 default => [['label' => __('transactions.details.warehouse'), 'value' => $document['warehouse'], 'icon' => 'warehouse']],
             },
             ['label' => __('transactions.details.date'), 'value' => Format::date($document['date']), 'icon' => 'calendar_today'],
+            // A printed delivery note names the Order it came from, first of the details (on screen: with the bookkeeping rows below).
+            ...($print && $ui->deliverySteps() ? [['label' => __('transactions.details.from_order'), 'value' => $document['draft'] ?? null, 'ltr' => true]] : []),
             ...($ui->dispatchReceive() && $document['dispatched_at'] ? [['label' => __('transfers.details.dispatched_on'), 'value' => Format::dateTime($document['dispatched_at'])]] : []),
             ...($ui->dispatchReceive() && $document['received_at'] ? [['label' => __('transfers.details.received_on'), 'value' => Format::dateTime($document['received_at'])]] : []),
             // Delivery notes: when it left and arrived, and who took it.

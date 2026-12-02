@@ -100,8 +100,11 @@ class DraftForm extends Component
 
     public string $note = '';
 
-    /** Orders (DraftUi::hasDelivery()): when to deliver, starting on the order date. */
+    /** Orders (DraftUi::hasDelivery()): when to deliver, starting the day after the order date (it is prepared 24 hours after). */
     public string $deliveryDate = '';
+
+    /** The user picked the delivery date (or the order is saved): it no longer follows the order date. */
+    public bool $deliveryDateChosen = false;
 
     /** Orders: URGENT / NORMAL / LOW. */
     public string $priority = '';
@@ -152,6 +155,7 @@ class DraftForm extends Component
                 'date' => $draft['date']->toDateString(),
                 'note' => (string) $draft['note'],
                 'deliveryDate' => $draft['delivery_date']?->toDateString() ?? '',
+                'deliveryDateChosen' => true,
                 'priority' => (string) $draft['priority'],
                 'draftId' => $kind->receives() ? '' : (string) $draft['model']->id,
             ]);
@@ -174,7 +178,7 @@ class DraftForm extends Component
             $this->warehouseId = (string) $user->defaultWarehouseId();
 
             if ($kind->hasDelivery()) {
-                $this->deliveryDate = $this->date;
+                $this->deliveryDate = CompanyTime::today()->addDay()->toDateString();
                 $this->priority = DraftTypes::defaultPriority();
             }
 
@@ -288,12 +292,26 @@ class DraftForm extends Component
         $this->resetErrorBag();
     }
 
-    /** An order is never delivered before its date: the delivery date follows a later order date. */
+    /**
+     * An order is prepared 24 hours after its date: until the user picks a delivery date it is
+     * the day after the order date. A picked one stays, unless the order date passes it.
+     */
     public function updatedDate(): void
     {
-        if ($this->kind()->hasDelivery() && strtotime($this->date) && ($this->deliveryDate === '' || $this->deliveryDate < $this->date)) {
-            $this->deliveryDate = $this->date;
+        if (! $this->kind()->hasDelivery() || ! strtotime($this->date)) {
+            return;
         }
+
+        $date = CarbonImmutable::parse($this->date)->toDateString();
+
+        if (! $this->deliveryDateChosen || $this->deliveryDate === '' || $this->deliveryDate < $date) {
+            $this->deliveryDate = CarbonImmutable::parse($date)->addDay()->toDateString();
+        }
+    }
+
+    public function updatedDeliveryDate(): void
+    {
+        $this->deliveryDateChosen = true;
     }
 
     public function updatedLines(mixed $value, string $path): void

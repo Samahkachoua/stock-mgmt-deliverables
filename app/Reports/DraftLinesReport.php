@@ -36,7 +36,7 @@ abstract class DraftLinesReport extends Report
     }
 
     /**
-     * Columns after the customer (and branch), before the item.
+     * Columns after the warehouse (and branch), before the item.
      *
      * @return array<string, array{label: string, align?: string, priority?: int, card?: string}>
      */
@@ -78,7 +78,6 @@ abstract class DraftLinesReport extends Report
             'reference' => ['label' => 'reports.columns.reference', 'card' => 'title'],
             'status' => ['label' => 'reports.columns.status', 'card' => 'badge'],
             'warehouse' => ['label' => 'reports.columns.warehouse', 'priority' => 2],
-            'customer' => ['label' => 'reports.columns.customer', 'priority' => 2],
             ...($this->hasBranch() ? ['branch' => ['label' => 'reports.columns.branch', 'priority' => 2]] : []),
             ...$this->extraColumns(),
             'item' => ['label' => 'reports.columns.item'],
@@ -101,7 +100,6 @@ abstract class DraftLinesReport extends Report
             ->join('stock_draft_line as l', 'l.draft_id', '=', 'stock_draft.id')
             ->join('unit as un', 'un.id', '=', 'l.unit_id')
             ->join('warehouse as w', 'w.id', '=', 'stock_draft.warehouse_id')
-            ->join('customer as c', 'c.id', '=', 'stock_draft.customer_id')
             ->leftJoin('customer_branch as b', 'b.id', '=', 'stock_draft.customer_branch_id')
             ->join('app_user as u', 'u.id', '=', 'stock_draft.created_by')
             ->where('stock_draft.transaction_type', $this->type())
@@ -115,7 +113,7 @@ abstract class DraftLinesReport extends Report
                 'stock_draft.id', 'stock_draft.doc_no', 'stock_draft.document_date', 'stock_draft.status',
                 'stock_draft.delivery_date', 'stock_draft.priority',
                 'l.product_id', 'l.qty_entered', 'l.qty_base', 'l.expiry_date', 'l.batch_no', 'un.code as unit_code',
-                'w.name as warehouse_name', 'c.name as customer_name', 'b.name as branch_name', 'u.full_name as created_by_name',
+                'w.name as warehouse_name', 'b.name as branch_name', 'u.full_name as created_by_name',
                 // The operations confirming it created (one; more only if cancelled and confirmed again).
                 DB::raw("(SELECT string_agg(t.doc_no, ', ' ORDER BY t.id) FROM stock_transaction t WHERE t.draft_id = stock_draft.id) AS created_refs"),
             ])
@@ -133,7 +131,6 @@ abstract class DraftLinesReport extends Report
             'reference' => $this->referenceCell($row->doc_no),
             'status' => ['text' => DraftTypes::statusLabel($row->status), 'tone' => config('transactions.draft_statuses.'.$row->status.'.token') ?? 'cancelled'],
             'warehouse' => (string) $row->warehouse_name,
-            'customer' => (string) $row->customer_name,
             ...($this->hasBranch() ? ['branch' => (string) $row->branch_name] : []),
             ...$this->extraCells($row),
             'item' => ['text' => $product->name(), 'strong' => true],
