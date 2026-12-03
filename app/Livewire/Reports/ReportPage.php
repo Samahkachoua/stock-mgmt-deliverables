@@ -114,6 +114,8 @@ class ReportPage extends Component
             'choices' => collect($report->filters())->mapWithKeys(fn ($filter) => [$filter->name => $filter->choices($user, $this->filters)])->all(),
             'rows' => $this->rowsOnceLoaded(fn () => $this->pageInRange(fn (int $page) => $report->paginate($this->filters, $user, $page, $this->rowsPerPage()))),
             'summary' => $missing === null ? $report->summary($this->filters, $user) : [],
+            // Total rows (Report::footer()), once the rows are there.
+            'footer' => $missing === null && $this->rowsLoaded ? $report->footer($this->filters, $user) : [],
             'missing' => $missing,
             'dateError' => $report->dates($this->filters)->invalid(),
             // What a cleared report has: the filters bar counts the filters that differ.

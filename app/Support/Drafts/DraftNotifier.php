@@ -20,8 +20,8 @@ use Throwable;
  *
  * Who: active users with the kind's confirm permission who may see the draft
  * (in its warehouse, or their customer's branch), never the person who did
- * it. When that person may confirm it themselves, nobody is told: it waits
- * for nobody else.
+ * it — also when that person may confirm it themselves: the other confirmers
+ * are still told.
  *
  * Several confirmers all get it; the first to confirm wins (the draft row is
  * locked) and everyone's notification closes (confirmed()). Called inside the
@@ -79,10 +79,6 @@ final class DraftNotifier
     public function recipients(object $header, User $by): Collection
     {
         $kind = DraftTypes::get($header->transaction_type);
-
-        if ($by->hasPermission($kind->confirmPermission()) && $by->canAccessWarehouse((string) $header->warehouse_id)) {
-            return collect();
-        }
 
         return User::query()
             ->where('active', true)

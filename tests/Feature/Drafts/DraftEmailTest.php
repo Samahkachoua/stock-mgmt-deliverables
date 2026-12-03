@@ -69,11 +69,15 @@ it('emails a new order to everyone who can confirm it in its warehouse', functio
     Mail::assertQueued(DraftEmail::class, fn (DraftEmail $mail) => $mail->draftId === $draft->id);
 });
 
-it('tells nobody when the person who made the order can confirm it themselves', function () {
+it('still tells the other confirmers when the person who made the order can confirm it themselves', function () {
+    $optedOut = userWithRole('MANAGER', $this->stock->warehouse);
+    $optedOut->forceFill(['notify_new_orders' => false])->save();
+
     $this->drafts->save(orderInput($this), $this->manager);
 
-    expect(orderEmailsTo(DraftEmail::CREATED))->toBe([])
-        ->and(DB::table('notification')->count())->toBe(0);
+    expect(orderEmailsTo(DraftEmail::CREATED))->toBe([$this->stock->user->email])
+        ->and(orderEmailsTo(DraftEmail::CREATED))->not->toContain($this->manager->email, $optedOut->email)
+        ->and(DB::table('notification')->where('user_id', $this->manager->id)->count())->toBe(0);
 });
 
 it('emails the confirmers when an order is changed, but not for a save that changes nothing', function () {

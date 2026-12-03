@@ -28,12 +28,15 @@ function homeCard(Testable $home, string $key): ?array
     return collect($home->viewData('cards'))->firstWhere('key', $key);
 }
 
-it('starts staff on their default warehouse and counts each warehouse on its own', function () {
+it('starts staff with several warehouses on all of them and counts each warehouse on its own', function () {
     // The admin works in Beirut Main and Tripoli; the transfer in transit goes to Tripoli.
     $home = Livewire::actingAs($this->data->admin)->test(Home::class)
-        ->assertSet('warehouse', $this->data->beirut->id)
+        ->assertSet('warehouse', 'all')
         ->assertSee('data-home-warehouse', false);
 
+    expect(homeCard($home, 'arriving')['count'])->toBe(1);
+
+    $home->set('warehouse', $this->data->beirut->id);
     expect(homeCard($home, 'arriving')['count'])->toBe(0);
     // Nothing waiting: named on the "All caught up on" line, not a card.
     $home->assertDontSee('data-attention="arriving"', false)->assertSee('data-caught-up', false);
@@ -44,9 +47,12 @@ it('starts staff on their default warehouse and counts each warehouse on its own
     $home->set('warehouse', 'all');
     expect(homeCard($home, 'arriving')['count'])->toBe(1);
 
-    // A warehouse that isn't the user's falls back to their default.
+    // A warehouse that isn't the user's falls back to all of theirs.
     $home->set('warehouse', '999999');
-    $home->assertSet('warehouse', $this->data->beirut->id);
+    $home->assertSet('warehouse', 'all');
+
+    // One warehouse only: starts on it.
+    Livewire::actingAs($this->data->beirutManager)->test(Home::class)->assertSet('warehouse', $this->data->beirut->id);
 });
 
 it('opens a card on its list, filtered as counted, with nothing in the URL', function () {

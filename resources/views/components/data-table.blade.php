@@ -24,7 +24,9 @@
 
     `footer`: a totals row under the rows, ['label' => 'Total · 37 operations',
     'cells' => ['total' => '1,240 Piece']]: the label in the first column, each
-    value under its column. On a phone it is one "label  value" line.
+    value under its column. On a phone it is one "label  value" line. A list of
+    such rows gives several total rows (one per unit); a value may also be a
+    report cell (['text' => ..., 'value' => ...]).
 --}}
 @props([
     'columns',
@@ -68,17 +70,21 @@
                         {{ $slot }}
                     @endif
                 </tbody>
-                @if (! $loading && $footer !== null)
+                @if (! $loading && $footer !== null && $footer !== [])
                     <tfoot class="border-t border-default">
+                        @foreach (array_is_list($footer) ? $footer : [$footer] as $footerRow)
+                        @php
+                            $footerRow['cells'] = array_map(fn ($cell) => is_array($cell) ? $cell['text'] : $cell, $footerRow['cells']);
+                        @endphp
                         <tr class="h-row bg-surface font-semibold text-fg">
                             @foreach (array_keys($columns) as $index => $key)
                                 @if ($index === 0)
-                                    <th scope="row" data-col="{{ $key }}" class="whitespace-nowrap px-cell ps-edge text-start">{{ $footer['label'] }}</th>
-                                @elseif (array_key_exists($key, $footer['cells']))
+                                    <th scope="row" data-col="{{ $key }}" class="whitespace-nowrap px-cell ps-edge text-start">{{ $footerRow['label'] }}</th>
+                                @elseif (array_key_exists($key, $footerRow['cells']))
                                     <td data-col="{{ $key }}" @if (($columns[$key]['priority'] ?? 1) > 1) data-priority="{{ $columns[$key]['priority'] }}" @endif @class([
                                         'whitespace-nowrap px-cell tabular',
                                         'text-end' => ($columns[$key]['align'] ?? null) === 'end',
-                                    ])>{{ $footer['cells'][$key] }}</td>
+                                    ])>{{ $footerRow['cells'][$key] }}</td>
                                 @else
                                     {{-- Keeps the values under their columns; not on a phone card. --}}
                                     <td aria-hidden="true" data-col="{{ $key }}" @if (($columns[$key]['priority'] ?? 1) > 1) data-priority="{{ $columns[$key]['priority'] }}" @endif></td>
@@ -86,6 +92,7 @@
                             @endforeach
                             <td aria-hidden="true"></td>
                         </tr>
+                        @endforeach
                     </tfoot>
                 @endif
             </table>

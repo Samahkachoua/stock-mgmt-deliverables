@@ -130,6 +130,14 @@ return [
         'closing' => 'Solde de clôture',
     ],
 
+    'backdated_stock' => [
+        'title' => 'Stock à date par péremption',
+        'description' => 'Le stock enregistré à la fin d’un jour passé, par article et date de péremption.',
+        'as_of' => 'Au',
+        'expired' => ':date · Périmé',
+        'negative' => ':qty · À vérifier',
+    ],
+
     'expiry' => [
         'title' => 'Péremption',
         'description' => 'Le stock périmé ou qui périme bientôt.',

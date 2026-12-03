@@ -145,12 +145,13 @@ it('counts waiting approvals and arriving transfers across all the user\'s wareh
     $this->stock->post('IN', [$this->stock->line('BEANS', 5)]);
     $this->stock->dispatch([$this->stock->line('BEANS', 1)], $this->tripoli);
 
-    // Home starts on the default warehouse (nothing arrives there), "All my warehouses" counts both.
-    $this->actingAs($receiver)->get(route('home'))->assertOk()->assertSee(__('home.arriving'))->assertDontSee('data-attention="arriving"', false);
+    // Home starts on "All my warehouses" (counts both); the default warehouse alone has nothing arriving.
+    $this->actingAs($receiver)->get(route('home'))->assertOk()->assertSee('data-attention="arriving"', false);
 
     Livewire::actingAs($receiver)->test(Home::class)
-        ->set('warehouse', 'all')
-        ->assertSee('data-attention="arriving"', false);
+        ->set('warehouse', $this->stock->warehouse->id)
+        ->assertSee(__('home.arriving'))
+        ->assertDontSee('data-attention="arriving"', false);
 });
 
 it('explains when the user has no warehouse', function () {

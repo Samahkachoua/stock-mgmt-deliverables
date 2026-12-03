@@ -579,7 +579,8 @@ never ad-hoc spinners per page.
   frame, chosen by `User::isCustomerUser()`:
   - Staff (`App\Support\Home\StaffHome`, `livewire.home.staff`):
     - greeting
-    - warehouse filter (users with several; session `list_state.home`)
+    - warehouse filter (users with several; starts on "All my warehouses";
+      session `list_state.home`)
     - "Needs your attention" cards: dispatched not delivered, notes to
       dispatch, orders to confirm, approvals, transfers arriving, draft
       receipts

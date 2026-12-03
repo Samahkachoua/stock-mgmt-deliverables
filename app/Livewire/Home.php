@@ -43,7 +43,7 @@ class Home extends Component
     /** Saved searches of "Check your stock" (per user, in the session). */
     public const RECENT_SEARCHES = 3;
 
-    /** One of the user's warehouses, or 'all' of them; starts on their default warehouse. */
+    /** One of the user's warehouses, or 'all' of them; starts on 'all' for a user with several. */
     public string $warehouse = '';
 
     /** "Check your stock": what to look for, and on which page (total, or by expiry date). */
@@ -302,17 +302,19 @@ class Home extends Component
 
     /**
      * One of the user's warehouses or 'all' (only for users with several);
-     * anything else becomes their default warehouse.
+     * anything else (nothing chosen yet included) becomes 'all' for a user with
+     * several warehouses, their only warehouse otherwise.
      */
     private function validWarehouse(string $value): string
     {
         $user = $this->user();
+        $several = count($user->warehouseIds()) > 1;
 
-        if ($value === 'all' && count($user->warehouseIds()) > 1) {
-            return 'all';
+        if ($value !== 'all' && $value !== '' && $user->canAccessWarehouse($value)) {
+            return $value;
         }
 
-        return $user->canAccessWarehouse($value) ? $value : (string) $user->defaultWarehouseId();
+        return $several ? 'all' : (string) $user->defaultWarehouseId();
     }
 
     private function user(): User

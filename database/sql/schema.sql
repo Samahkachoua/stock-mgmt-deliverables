@@ -1312,6 +1312,7 @@ INSERT INTO permission (code, description, module) VALUES
     -- the Stock page, stock.view). The owner dashboard: only ADMIN at first.
     ('report.stock_by_expiry.view', 'View stock by expiry', 'REPORT'),
     ('report.stock_card.view', 'View the stock card report', 'REPORT'),
+    ('report.backdated_stock.view', 'View the backdated stock expiry report', 'REPORT'),
     ('report.expiry.view', 'View the expiry report', 'REPORT'),
     ('report.dormant_stock.view', 'View the dormant stock report', 'REPORT'),
     ('report.damage.view', 'View the damage report', 'REPORT'),

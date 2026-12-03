@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  * Reads go through StockTransaction, so the warehouse scope (user_warehouse)
  * and the customer scope (customer portal users) always apply.
  *
- * @phpstan-type ListRow array{id: string, reference: string, date: CarbonImmutable, customer_id: string|null, customer: string, status: string, created_by: string, items: int, short: bool, reason: string|null, draft: string|null, branch: string|null, total: string|null, from: string, to_warehouse: string|null, incoming: bool}
+ * @phpstan-type ListRow array{id: string, reference: string, date: CarbonImmutable, delivered: CarbonImmutable|null, customer_id: string|null, customer: string, status: string, created_by: string, items: int, short: bool, reason: string|null, draft: string|null, branch: string|null, total: string|null, from: string, to_warehouse: string|null, incoming: bool}
  */
 final class Documents
 {
@@ -42,7 +42,7 @@ final class Documents
      * Approvers see documents waiting for approval first (`pending_first`).
      *
      * @param  list<string>  $warehouseIds  the warehouse filter: one, or all of the user's
-     * @param  array{search?: string, customer?: string, branch?: string, status?: string, dates?: DateRange, direction?: string, pending_first?: bool}  $filters
+     * @param  array{search?: string, customer?: string, branch?: string, status?: string, dates?: DateRange, delivered?: DateRange, direction?: string, pending_first?: bool}  $filters
      * @return LengthAwarePaginator<int, ListRow>
      */
     public static function page(TypeUi $type, array $warehouseIds, array $filters, int $perPage, int $page): LengthAwarePaginator
@@ -73,6 +73,10 @@ final class Documents
             'id' => $row->id,
             'reference' => $row->doc_no,
             'date' => CarbonImmutable::parse($row->getAttribute('document_date')),
+            // The day its stock left (Delivery notes), in the company's time zone.
+            'delivered' => $type->hasListColumn('delivered') && $row->getAttribute('delivered_at') !== null
+                ? CarbonImmutable::parse($row->getAttribute('delivered_at'))->setTimezone(CompanyTime::zone())
+                : null,
             'customer_id' => $row->customer_id,
             'customer' => (string) $row->getAttribute('customer_name'),
             'status' => $row->status,
@@ -99,7 +103,7 @@ final class Documents
      * column or nothing matches.
      *
      * @param  list<string>  $warehouseIds
-     * @param  array{search?: string, customer?: string, branch?: string, status?: string, dates?: DateRange, direction?: string}  $filters
+     * @param  array{search?: string, customer?: string, branch?: string, status?: string, dates?: DateRange, delivered?: DateRange, direction?: string}  $filters
      */
     public static function total(TypeUi $type, array $warehouseIds, array $filters): ?string
     {
@@ -117,7 +121,7 @@ final class Documents
      * search, customer, status and dates. Shared by the page and its total.
      *
      * @param  list<string>  $warehouseIds
-     * @param  array{search?: string, customer?: string, branch?: string, status?: string, dates?: DateRange, direction?: string}  $filters
+     * @param  array{search?: string, customer?: string, branch?: string, status?: string, dates?: DateRange, delivered?: DateRange, direction?: string}  $filters
      * @return Builder<StockTransaction>
      */
     private static function filtered(TypeUi $type, array $warehouseIds, array $filters): Builder
@@ -148,7 +152,10 @@ final class Documents
             ->when($filters['branch'] ?? '', fn ($query, string $branch) => $query->where('stock_transaction.customer_branch_id', $branch))
             ->when($filters['status'] ?? '', fn ($query, string $status) => $query->where('stock_transaction.status', $status))
             // The document's own date (the Date column), both days included.
-            ->when($filters['dates'] ?? null, fn ($query, DateRange $dates) => $dates->whereDay($query, 'stock_transaction.document_date'));
+            ->when($filters['dates'] ?? null, fn ($query, DateRange $dates) => $dates->whereDay($query, 'stock_transaction.document_date'))
+            // Delivery notes: the day the stock left (the Delivered on column), in the company time zone.
+            ->when($type->hasListColumn('delivered') ? ($filters['delivered'] ?? null) : null,
+                fn ($query, DateRange $delivered) => $delivered->whereInstant($query, 'stock_transaction.delivered_at', CompanyTime::zone()));
     }
 
     /**

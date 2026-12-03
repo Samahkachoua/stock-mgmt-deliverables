@@ -110,6 +110,8 @@ return [
         'all_warehouses' => 'Tous mes entrepôts',
         'date_from' => 'Date de début',
         'date_to' => 'Date de fin',
+        'delivered_from' => 'Livré du',
+        'delivered_to' => 'Livré au',
         'status' => 'Statut',
         'all_statuses' => 'Tous les statuts',
         'pending_first' => 'Tous les statuts, en attente d’abord',

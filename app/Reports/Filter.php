@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\CustomerBranch;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\CompanyTime;
 use App\Support\DateRange;
 use App\Support\Ids;
 use App\Support\StorageStatuses;
@@ -44,6 +45,8 @@ final class Filter
         public readonly bool $allowAll = true,
         public readonly int $min = 0,
         public readonly int $max = 0,
+        // date: an empty or invalid value is today (company time zone), so the date is never empty.
+        public readonly bool $todayByDefault = false,
     ) {}
 
     public static function search(string $label = 'reports.filters.search'): self
@@ -72,9 +75,12 @@ final class Filter
         return new self('branch', 'branch', 'reports.filters.branch');
     }
 
-    public static function date(string $name, string $label): self
+    /**
+     * With $todayByDefault the date is required: empty (or cleared) means today.
+     */
+    public static function date(string $name, string $label, bool $todayByDefault = false): self
     {
-        return new self($name, 'date', $label);
+        return new self($name, 'date', $label, todayByDefault: $todayByDefault);
     }
 
     /**
@@ -138,7 +144,7 @@ final class Filter
             'item' => $value !== '' && Ids::valid($value) && ($previous['customer'] ?? '') !== ''
                 && Product::whereKey($value)->where('customer_id', $previous['customer'])->exists() ? $value : '',
             'branch' => $value !== '' && Ids::valid($value) && self::branches($user, $previous['customer'] ?? '')->whereKey($value)->exists() ? $value : '',
-            'date' => DateRange::day($value),
+            'date' => DateRange::day($value) !== '' || ! $this->todayByDefault ? DateRange::day($value) : CompanyTime::today()->toDateString(),
             'number' => ctype_digit($value) && (int) $value >= $this->min && (int) $value <= $this->max ? (string) (int) $value : $this->default,
             'select' => array_key_exists($value, $this->options) ? $value : $this->default,
             'toggle' => $value === '1' ? '1' : '',

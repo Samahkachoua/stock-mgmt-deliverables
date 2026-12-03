@@ -111,6 +111,8 @@ return [
         'all_warehouses' => 'All my warehouses',
         'date_from' => 'Date from',
         'date_to' => 'Date to',
+        'delivered_from' => 'Delivered from',
+        'delivered_to' => 'Delivered to',
         'status' => 'Status',
         'all_statuses' => 'All statuses',
         'pending_first' => 'All statuses, pending first',

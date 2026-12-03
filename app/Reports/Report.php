@@ -65,6 +65,39 @@ abstract class Report
     abstract public function columns(): array;
 
     /**
+     * The columns with these filters (screen and exports): columns() unless a
+     * report adds or drops some depending on the filters.
+     *
+     * @param  array<string, string>  $filters  normalized
+     * @return array<string, array{label: string, align?: string, priority?: int, card?: string}>
+     */
+    public function columnsFor(array $filters): array
+    {
+        return $this->columns();
+    }
+
+    /**
+     * Total rows under the table and at the end of the exports (all pages):
+     * a label in the first column and values under their columns. None by default.
+     *
+     * @param  array<string, string>  $filters  normalized
+     * @return list<array{label: string, cells: array<string, Cell>}>
+     */
+    public function footer(array $filters, User $user): array
+    {
+        return [];
+    }
+
+    /**
+     * Whether its PDF is a formal printout: the company letterhead, a Remark
+     * box and a signature line.
+     */
+    public function printout(): bool
+    {
+        return false;
+    }
+
+    /**
      * The rows, already scoped and ordered. $filters are normalized.
      *
      * @param  array<string, string>  $filters

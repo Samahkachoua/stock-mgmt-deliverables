@@ -130,6 +130,14 @@ return [
         'closing' => 'Closing balance',
     ],
 
+    'backdated_stock' => [
+        'title' => 'Backdated stock expiry',
+        'description' => 'The stock recorded at the end of a past day, per item and expiry date.',
+        'as_of' => 'As of',
+        'expired' => ':date · Expired',
+        'negative' => ':qty · Check',
+    ],
+
     'expiry' => [
         'title' => 'Expiry',
         'description' => 'Stock that has expired or expires soon.',

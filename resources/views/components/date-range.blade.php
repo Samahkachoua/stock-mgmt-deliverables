@@ -4,10 +4,11 @@
     `dateTo` (App\Support\DateRange). In Arabic "from" sits on the right.
     <x-date-range :error="$dateError" />
     `error`: "Date from" is after "Date to": both fields are outlined in red.
+    `from` / `to` / `from-label` / `to-label`: another pair (e.g. "Delivered from" / "Delivered to").
 --}}
-@props(['error' => false, 'from' => 'dateFrom', 'to' => 'dateTo'])
+@props(['error' => false, 'from' => 'dateFrom', 'to' => 'dateTo', 'fromLabel' => null, 'toLabel' => null])
 
-@foreach ([$from => __('transactions.filters.date_from'), $to => __('transactions.filters.date_to')] as $model => $label)
+@foreach ([$from => $fromLabel ?? __('transactions.filters.date_from'), $to => $toLabel ?? __('transactions.filters.date_to')] as $model => $label)
     <div {{ $attributes->class([
         'flex h-control w-full min-w-0 items-center gap-2 rounded-lg border bg-card ps-3 focus-within:ring-2',
         'border-danger focus-within:ring-danger/20' => $error,

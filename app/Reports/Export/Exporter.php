@@ -36,7 +36,7 @@ final class Exporter
      */
     public function xlsx(Report $report, array $filters, User $user, array $hidden = []): BinaryFileResponse
     {
-        $columns = $this->visible($report->columns(), $hidden);
+        $columns = $this->visible($report->columnsFor($filters), $hidden);
         $headings = array_map(fn (array $column) => __($column['label']), array_values($columns));
         $grouping = $report->excelGrouping();
 
@@ -54,6 +54,13 @@ final class Exporter
             ->map(fn (array $cells) => array_map(fn (string $key) => $this->excelValue($cells[$key] ?? ''), array_keys($columns)))
             ->values()
             ->all();
+
+        // Total rows (Report::footer()): the label in the first column, values under theirs.
+        foreach ($report->footer($filters, $user) as $footer) {
+            $rows[] = array_map(fn (string $key) => $key === array_key_first($columns)
+                ? $footer['label']
+                : $this->excelValue($footer['cells'][$key] ?? ''), array_keys($columns));
+        }
 
         $sheet = new ReportSheet($report->title(), $headings, $rows, $this->rtl());
 
@@ -79,11 +86,13 @@ final class Exporter
     {
         return $this->renderPdf(
             $report->title(),
-            $this->visible($report->columns(), $hidden),
+            $this->visible($report->columnsFor($filters), $hidden),
             $report->rows($filters, $user),
             $report->describeFilters($filters, $user),
             $report->summary($filters, $user),
             $user,
+            $report->footer($filters, $user),
+            $report->printout(),
         );
     }
 
@@ -120,8 +129,10 @@ final class Exporter
      * @param  iterable<array<string, mixed>>  $rows
      * @param  list<string>  $filters
      * @param  list<array{label: string, value: string}>  $summary
+     * @param  list<array{label: string, cells: array<string, mixed>}>  $footer  total rows (Report::footer())
+     * @param  bool  $printout  letterhead, Remark box and signature (Report::printout())
      */
-    private function renderPdf(string $title, array $columns, iterable $rows, array $filters, array $summary, User $user): string
+    private function renderPdf(string $title, array $columns, iterable $rows, array $filters, array $summary, User $user, array $footer = [], bool $printout = false): string
     {
         $rtl = $this->rtl();
 
@@ -134,6 +145,8 @@ final class Exporter
             'rtl' => $rtl,
             'generatedAt' => $this->now(),
             'by' => $user->full_name,
+            'footer' => $footer,
+            'printout' => $printout,
         ])->render();
 
         $mpdf = new Mpdf([

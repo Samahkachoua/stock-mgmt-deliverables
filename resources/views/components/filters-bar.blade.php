@@ -5,6 +5,7 @@
     Leave a filter's prop out to hide it.
     <x-filters-bar :customers="[id => name]" :statuses="[code => label]" dates :date-error="$dateError" :search-placeholder="..." />
     `dates` shows the two date pickers (x-date-range); `date-error` outlines them in red.
+    `delivered-dates` adds "Delivered from" / "Delivered to" (`deliveredFrom`, `deliveredTo`); `delivered-error` outlines them.
     `all-statuses` relabels the status filter's default option (e.g. "All statuses, pending first").
 
     Layout (CLAUDE.md "Responsive layout"): the filters first, with equal widths,
@@ -25,6 +26,9 @@
     'groups' => null,
     'dates' => false,
     'dateError' => false,
+    // Delivery notes: a second pair on the day delivered.
+    'deliveredDates' => false,
+    'deliveredError' => false,
     'directions' => null,
     'searchPlaceholder' => '',
     'allStatuses' => null,
@@ -49,7 +53,7 @@
     $after = array_filter([
         $directions === null ? null : $select('direction', 'swap_horiz', __('transfers.direction.label'), $directions),
     ]);
-    $models = [...array_column($before, 'id'), ...($dates ? ['dateFrom', 'dateTo'] : []), ...array_column($after, 'id')];
+    $models = [...array_column($before, 'id'), ...($dates ? ['dateFrom', 'dateTo'] : []), ...($deliveredDates ? ['deliveredFrom', 'deliveredTo'] : []), ...array_column($after, 'id')];
     $counted = array_values(array_diff($models, ['warehouse']));
     $button = 'flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-fg hover:bg-card-hover';
     // "Clear filters": a light button in the brand blue (solid blue is kept for the main action).
@@ -104,6 +108,10 @@
                     <x-date-range :error="$dateError" data-filter />
                 @endif
 
+                @if ($deliveredDates)
+                    <x-date-range :error="$deliveredError" from="deliveredFrom" to="deliveredTo" :from-label="__('transactions.filters.delivered_from')" :to-label="__('transactions.filters.delivered_to')" data-filter />
+                @endif
+
                 @foreach ($after as $filter)
                     <div class="relative min-w-0" data-filter>
                         <label for="filter-{{ $filter['id'] }}" class="sr-only">{{ $filter['label'] }}</label>
@@ -118,7 +126,7 @@
             </div>
 
             {{-- Said next to the dates the moment they are in the wrong order, and for as long as they are. --}}
-            @if ($dateError)
+            @if ($dateError || $deliveredError)
                 <p data-date-error class="flex items-center gap-1.5 text-body font-semibold text-danger md:mt-3" role="alert">
                     <x-icon name="report" class="size-4" />
                     {{ __('feedback.date_order') }}

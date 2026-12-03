@@ -110,6 +110,8 @@ return [
         'all_warehouses' => 'كل مستودعاتي',
         'date_from' => 'من تاريخ',
         'date_to' => 'إلى تاريخ',
+        'delivered_from' => 'تاريخ التسليم من',
+        'delivered_to' => 'تاريخ التسليم إلى',
         'status' => 'الحالة',
         'all_statuses' => 'كل الحالات',
         'pending_first' => 'كل الحالات، المعلّقة أولًا',

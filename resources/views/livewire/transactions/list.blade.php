@@ -6,6 +6,8 @@
     $columns = [
         'reference' => ['label' => __('transactions.list.reference'), 'card' => 'title'],
         'date' => ['label' => __('transactions.list.date'), 'card' => 'lead'],
+        // Delivery notes: the day the stock left (empty until delivered).
+        ...($ui->hasListColumn('delivered') ? ['delivered' => ['label' => __('deliveries.details.delivered_on')]] : []),
         // The customer branch of the Order (Delivery note).
         ...($ui->hasListColumn('branch') ? ['branch' => ['label' => __('transactions.list.branch')]] : []),
         ...($ui->requiresDestination() ? ['route' => ['label' => __('transactions.list.route')]] : []),
@@ -19,7 +21,7 @@
         'status' => ['label' => __('transactions.list.status'), 'card' => 'badge'],
         'created_by' => ['label' => __('transactions.list.created_by'), 'priority' => 2, 'card' => 'hide'],
     ];
-    $filtered = $search !== '' || $customer !== '' || $branch !== '' || $status !== '' || $dateFrom !== '' || $dateTo !== '' || $direction !== '';
+    $filtered = $search !== '' || $customer !== '' || $branch !== '' || $status !== '' || $dateFrom !== '' || $dateTo !== '' || $deliveredFrom !== '' || $deliveredTo !== '' || $direction !== '';
 @endphp
 
 <div class="flex flex-col gap-section">
@@ -61,15 +63,15 @@
         @endif
     </x-page-header>
 
-    <x-filters-bar :warehouses="$warehouses" :customers="$customers" :branches="$branches" :statuses="$statuses" :directions="$directions" :all-statuses="$pendingFirst ? __('transactions.filters.pending_first') : null" dates :date-error="$dateError" :search-placeholder="__('transactions.filters.search_placeholder')" :columns="$columns" :list="$ui->slug()" exportable />
+    <x-filters-bar :warehouses="$warehouses" :customers="$customers" :branches="$branches" :statuses="$statuses" :directions="$directions" :all-statuses="$pendingFirst ? __('transactions.filters.pending_first') : null" dates :date-error="$dateError" :delivered-dates="$deliveredDates" :delivered-error="$deliveredError" :search-placeholder="__('transactions.filters.search_placeholder')" :columns="$columns" :list="$ui->slug()" exportable />
 
     <x-data-table
         :columns="$columns"
         :paginator="$rows"
         :loading="! $rowsLoaded"
         :footer="$total === null ? null : ['label' => trans_choice('transactions.list.footer_total', $rows->total(), ['count' => Format::qty($rows->total())]), 'cells' => ['total' => $total]]"
-        :empty-title="$dateError ? __('feedback.date_order') : ($filtered ? __('transactions.list.no_matches_title') : $ui->label('empty_title'))"
-        :empty-body="$dateError ? __('feedback.date_order_hint') : ($filtered ? __('transactions.list.no_matches_body') : $ui->label('empty_body'))"
+        :empty-title="$dateError || $deliveredError ? __('feedback.date_order') : ($filtered ? __('transactions.list.no_matches_title') : $ui->label('empty_title'))"
+        :empty-body="$dateError || $deliveredError ? __('feedback.date_order_hint') : ($filtered ? __('transactions.list.no_matches_body') : $ui->label('empty_body'))"
     >
         {{-- Every empty state offers the next step. --}}
         <x-slot:empty-action>
@@ -84,6 +86,15 @@
             <x-data-table.row wire:key="row-{{ $row['reference'] }}" :href="$ui->route('show', $row['reference'])" :label="__('transactions.list.open_document', ['reference' => $row['reference']])">
                 <x-data-table.cell col="reference" class="whitespace-nowrap"><span dir="ltr" class="tabular font-semibold text-fg">{{ $row['reference'] }}</span></x-data-table.cell>
                 <x-data-table.cell col="date" class="whitespace-nowrap text-fg">{{ Format::date($row['date']) }}</x-data-table.cell>
+                @if ($ui->hasListColumn('delivered'))
+                    <x-data-table.cell col="delivered" class="whitespace-nowrap text-fg">
+                        @if ($row['delivered'])
+                            {{ Format::date($row['delivered']) }}
+                        @else
+                            <span aria-hidden="true">&mdash;</span>
+                        @endif
+                    </x-data-table.cell>
+                @endif
                 @if ($ui->hasListColumn('branch'))
                     <x-data-table.cell col="branch" class="text-fg">
                         @if ($row['branch'])

@@ -17,6 +17,7 @@ final class Reports
         StockOnHandReport::class,
         StockByExpiryReport::class,
         StockCardReport::class,
+        BackdatedStockReport::class,
         ExpiryReport::class,
         DormantStockReport::class,
         DamageReport::class,

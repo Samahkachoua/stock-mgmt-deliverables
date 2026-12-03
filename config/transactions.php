@@ -37,6 +37,8 @@
 |                  those in stock, nearest pre-selected),
 |                  counted (In system | Counted | Difference instead of Quantity)
 |   list_columns   optional list page columns: reason (the document's reason),
+|                  delivered (the day a Delivery note was delivered, in the
+|                  company time zone; empty until then),
 |                  draft (the draft it was confirmed from, e.g. the Order of a
 |                  Delivery note), branch (the customer branch of that draft),
 |                  total (the quantity of all stock lines in
@@ -89,8 +91,9 @@ return [
             'new' => false,
             'status_labels' => ['DISPATCHED' => 'dispatched', 'POSTED' => 'delivered'],
             'header_fields' => [],
-            // The Order it was confirmed from, if any, and its branch; the total quantity.
-            'list_columns' => ['draft', 'branch', 'total'],
+            // The day it was delivered (when its stock left); the Order it was
+            // confirmed from, if any, and its branch; the total quantity.
+            'list_columns' => ['delivered', 'draft', 'branch', 'total'],
             'line_columns' => ['expiry_pick'],
             'hint' => 'available',
             'line_key' => ['unit', 'expiry'],

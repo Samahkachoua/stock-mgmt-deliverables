@@ -35,7 +35,7 @@ const STOCK_PAGES = ['stock.view', 'stock.item.view', 'report.stock_by_expiry.vi
 
 /** One permission per report (Stock on hand is stock.view, the audit log audit.view). */
 const REPORT_VIEWS = [
-    'report.stock_card.view', 'report.expiry.view', 'report.dormant_stock.view', 'report.damage.view',
+    'report.stock_card.view', 'report.backdated_stock.view', 'report.expiry.view', 'report.dormant_stock.view', 'report.damage.view',
     'report.adjustments.view', 'report.transfers_in_transit.view', 'report.transfer_shortages.view',
     'report.delivery_differences.view', 'report.order_lines.view', 'report.delivery_note_lines.view',
     'report.draft_receipt_lines.view', 'report.receipt_lines.view', 'report.opening_balance_lines.view',

@@ -1,6 +1,6 @@
 @php
     // Translated once; the keys, tablet priorities and phone card roles come from the report.
-    $columns = collect($definition->columns())->map(fn (array $column) => ['label' => __($column['label'])] + $column)->all();
+    $columns = collect($definition->columnsFor($filters))->map(fn (array $column) => ['label' => __($column['label'])] + $column)->all();
 @endphp
 
 <div class="flex flex-col gap-section">
@@ -59,6 +59,7 @@
         <x-data-table
             :columns="$columns"
             :paginator="$rows"
+            :footer="$footer === [] ? null : $footer"
             :loading="! $rowsLoaded"
             :empty-title="__('reports.page.empty_title')"
             :empty-body="__('reports.page.empty_body')"

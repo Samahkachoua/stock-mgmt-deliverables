@@ -6,6 +6,8 @@
     $start = $rtl ? 'right' : 'left';
     $end = $rtl ? 'left' : 'right';
     $c = \App\Support\Palette::light();
+    $footer ??= [];
+    $printout ??= false;
     $tones = collect(['completed', 'pending', 'rejected', 'transit', 'cancelled'])->mapWithKeys(fn ($tone) => [$tone => $c["status-{$tone}"]])->all();
 @endphp
 <!DOCTYPE html>
@@ -26,10 +28,23 @@
         table.rows .end { text-align: {{ $end }}; }
         .strong { font-weight: bold; }
         .empty { color: {{ $c['muted'] }}; margin-top: 6mm; }
+        table.rows tfoot td { font-weight: bold; border-top: 0.3mm solid {{ $c['subtle'] }}; background: {{ $c['card-hover'] }}; }
+        /* Printout (Report::printout()): letterhead, remark box and signature, like the print views. */
+        .letterhead { text-align: {{ $end }}; font-size: 8pt; color: {{ $c['muted'] }}; margin: 0 0 3mm 0; }
+        .letterhead .location { color: {{ $c['brand-active'] }}; font-weight: bold; font-size: 9pt; }
+        .remark { border: 0.3mm solid {{ $c['fg'] }}; height: 18mm; padding: 2mm; margin-top: 6mm; font-size: 8pt; font-weight: bold; }
+        .signature { margin-top: 8mm; text-align: {{ $end }}; font-weight: bold; padding-bottom: 16mm; }
     </style>
 </head>
 <body>
     <img class="logo" src="{{ public_path('images/brand/etl-logo-print.png') }}" alt="{{ __('app.logo_alt') }}">
+    @if ($printout)
+        <div class="letterhead">
+            <div class="location">{{ __('print.letterhead.location') }}</div>
+            <div><span dir="ltr">{{ config('ui.company.website') }}</span> · <span dir="ltr">{{ config('ui.company.email') }}</span></div>
+            <div>{{ __('print.letterhead.tagline') }}</div>
+        </div>
+    @endif
     <h1>{{ $title }}</h1>
     <p class="meta">{{ __('reports.export.generated', ['date' => \App\Support\Format::dateTime($generatedAt), 'name' => $by]) }}</p>
     @foreach ($filters as $line)
@@ -77,7 +92,27 @@
                     </tr>
                 @endforeach
             </tbody>
+            @if ($footer !== [])
+                <tfoot>
+                    @foreach ($footer as $total)
+                        <tr>
+                            @foreach (array_keys($columns) as $index => $key)
+                                @php
+                                    $cell = $index === 0 ? $total['label'] : ($total['cells'][$key] ?? '');
+                                    $cell = is_array($cell) ? $cell['text'] : $cell;
+                                @endphp
+                                <td @class(['end' => ($columns[$key]['align'] ?? null) === 'end'])>{{ $cell }}</td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tfoot>
+            @endif
         </table>
+    @endif
+
+    @if ($printout)
+        <div class="remark">{{ __('print.remark') }}:</div>
+        <div class="signature">{{ __('print.signature') }}: ____________________</div>
     @endif
 </body>
 </html>

@@ -58,6 +58,11 @@ class TransactionList extends Component
 
     public string $dateTo = '';
 
+    /** Delivery notes: "Delivered from" / "Delivered to" on the day the stock left; empty = no filter. */
+    public string $deliveredFrom = '';
+
+    public string $deliveredTo = '';
+
     public string $status = '';
 
     /** Transfers: '' (both), incoming or outgoing. */
@@ -78,7 +83,7 @@ class TransactionList extends Component
 
     public function updating(string $property): void
     {
-        if (in_array($property, ['search', 'customer', 'branch', 'dateFrom', 'dateTo', 'status', 'direction', 'warehouse'], true)) {
+        if (in_array($property, ['search', 'customer', 'branch', 'dateFrom', 'dateTo', 'deliveredFrom', 'deliveredTo', 'status', 'direction', 'warehouse'], true)) {
             $this->resetPage();
         }
     }
@@ -94,13 +99,13 @@ class TransactionList extends Component
             $this->branch = '';
         }
 
-        if (! in_array($property, ['dateFrom', 'dateTo'], true)) {
+        if (! in_array($property, ['dateFrom', 'dateTo', 'deliveredFrom', 'deliveredTo'], true)) {
             return;
         }
 
         $this->{$property} = DateRange::day($this->{$property});
 
-        if ($this->dates()->invalid()) {
+        if ($this->datesInvalid()) {
             Notify::error(__('feedback.date_order'), on: $this);
         }
     }
@@ -129,13 +134,15 @@ class TransactionList extends Component
 
     protected function listStateProperties(): array
     {
-        return ['search', 'customer', 'branch', 'dateFrom', 'dateTo', 'status', 'direction', 'warehouse'];
+        return ['search', 'customer', 'branch', 'dateFrom', 'dateTo', 'deliveredFrom', 'deliveredTo', 'status', 'direction', 'warehouse'];
     }
 
     protected function restoredListState(): void
     {
         $this->dateFrom = DateRange::day($this->dateFrom);
         $this->dateTo = DateRange::day($this->dateTo);
+        $this->deliveredFrom = DateRange::day($this->deliveredFrom);
+        $this->deliveredTo = DateRange::day($this->deliveredTo);
         $this->warehouse = $this->validWarehouse($this->warehouse);
 
         // A remembered status this type can't have would filter on a choice the list no longer offers.
@@ -158,6 +165,8 @@ class TransactionList extends Component
             'statuses' => Statuses::options($type),
             'pendingFirst' => $pendingFirst,
             'dateError' => $this->dates()->invalid(),
+            'deliveredDates' => $type->hasListColumn('delivered'),
+            'deliveredError' => $this->delivered()->invalid(),
             'directions' => $type->dispatchReceive() ? [
                 '' => __('transfers.direction.all'),
                 'incoming' => __('transfers.direction.incoming'),
@@ -177,8 +186,8 @@ class TransactionList extends Component
      */
     private function documents(TypeUi $type, bool $pendingFirst): LengthAwarePaginator
     {
-        // "Date from" after "Date to": no query; the page shows the error.
-        if ($this->dates()->invalid()) {
+        // A "from" after its "to": no query; the page shows the error.
+        if ($this->datesInvalid()) {
             return new LengthAwarePaginator([], 0, $this->rowsPerPage(), 1);
         }
 
@@ -192,7 +201,7 @@ class TransactionList extends Component
      */
     private function total(TypeUi $type): ?string
     {
-        if (! $type->hasListColumn('total') || $this->dates()->invalid()) {
+        if (! $type->hasListColumn('total') || $this->datesInvalid()) {
             return null;
         }
 
@@ -208,7 +217,7 @@ class TransactionList extends Component
     }
 
     /**
-     * @return array{search: string, customer: string, branch: string, status: string, dates: DateRange, direction: string}
+     * @return array{search: string, customer: string, branch: string, status: string, dates: DateRange, delivered: DateRange, direction: string}
      */
     private function filters(): array
     {
@@ -218,6 +227,7 @@ class TransactionList extends Component
             'branch' => $this->typeUi()->hasListColumn('branch') && Ids::valid($this->branch) ? $this->branch : '',
             'status' => $this->status,
             'dates' => $this->dates(),
+            'delivered' => $this->delivered(),
             'direction' => in_array($this->direction, ['incoming', 'outgoing'], true) ? $this->direction : '',
         ];
     }
@@ -244,6 +254,19 @@ class TransactionList extends Component
     private function dates(): DateRange
     {
         return new DateRange($this->dateFrom, $this->dateTo);
+    }
+
+    /**
+     * Delivery notes: the "Delivered from" / "Delivered to" pair; empty on other types.
+     */
+    private function delivered(): DateRange
+    {
+        return $this->typeUi()->hasListColumn('delivered') ? new DateRange($this->deliveredFrom, $this->deliveredTo) : new DateRange;
+    }
+
+    private function datesInvalid(): bool
+    {
+        return $this->dates()->invalid() || $this->delivered()->invalid();
     }
 
     /**

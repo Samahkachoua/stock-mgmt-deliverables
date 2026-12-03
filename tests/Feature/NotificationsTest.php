@@ -205,14 +205,14 @@ it('tells the confirmers an order was cancelled, with the reason', function () {
     Mail::assertQueued(DraftEmail::class, fn (DraftEmail $mail) => $mail->event === DraftEmail::CANCELLED && $mail->hasTo($this->manager->email));
 });
 
-it('tells the draft receipt confirmers, and nobody when a confirmer makes it', function () {
+it('tells the draft receipt confirmers, and only the others when a confirmer makes it', function () {
     $portal = portalUser($this->stock);
 
     $receipt = $this->drafts->save(draftFor($this, 'IN'), $portal);
     expect(notifiedAbout('stock_draft', $receipt->id, 'draft.created'))->toBe(idsOf([$this->admin, $this->manager]));
 
     $own = $this->drafts->save(draftFor($this, 'IN'), $this->manager);
-    expect(notifiedAbout('stock_draft', $own->id))->toBe([]);
+    expect(notifiedAbout('stock_draft', $own->id))->toBe(idsOf([$this->admin]));
 });
 
 it('writes nothing when the save fails', function () {

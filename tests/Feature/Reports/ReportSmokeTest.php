@@ -31,10 +31,11 @@ it('opens every report and exports it in both formats', function (string $key) {
         $page->set('filters', $filters);
     }
 
+    $definition = Reports::get($key);
     $xlsx = Exports::fromDownload($page->call('export', 'xlsx'));
     [$header] = Exports::xlsxContent($xlsx['content']);
     expect($xlsx['name'])->toEndWith('.xlsx')
-        ->and($header)->toHaveCount(count(Reports::get($key)->columns()));
+        ->and($header)->toHaveCount(count($definition->columnsFor($page->get('filters'))));
 
     $pdf = Exports::fromDownload($page->call('export', 'pdf'));
     expect($pdf['name'])->toEndWith('.pdf')

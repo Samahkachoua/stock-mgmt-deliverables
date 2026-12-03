@@ -24,10 +24,12 @@ use App\Services\Stock\ItemCatalog;
 use App\Services\Stock\PostingService;
 use App\Services\Stock\Reconciliation;
 use App\Services\Stock\Reservations;
+use App\Support\CompanyTime;
 use App\Support\Format;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\Support\Stock;
 
@@ -456,6 +458,46 @@ it('marks a delivery note delivered short on the list', function () {
         ->viewData('rows');
 
     expect(collect($rows->items())->pluck('short', 'reference')->sortKeys()->all())->toBe(collect([$note->doc_no => true, $full->doc_no => false])->sortKeys()->all());
+});
+
+it('shows on the list the day a delivery note was delivered, and nothing before that', function () {
+    $delivered = $this->stock->deliver([$this->stock->line('BEANS', 1, 'BOX')]);
+    $waiting = $this->stock->confirmOrder([$this->stock->line('BEANS', 2, 'BOX')]);
+
+    $rows = collect(Livewire::actingAs($this->stock->user)->test(TransactionList::class, ['type' => 'OUT'])
+        ->call('loadRows')
+        ->assertSee(__('deliveries.details.delivered_on'))
+        ->viewData('rows')->items())->keyBy('reference');
+
+    expect($rows[$delivered->doc_no]['delivered']?->toDateString())->toBe(CompanyTime::today()->toDateString())
+        ->and($rows[$waiting->doc_no]['delivered'])->toBeNull();
+});
+
+it('filters delivery notes on the day they were delivered, leaving out those not delivered yet', function () {
+    $today = $this->stock->deliver([$this->stock->line('BEANS', 1, 'BOX')]);
+    $earlier = $this->stock->deliver([$this->stock->line('BEANS', 1, 'BOX')]);
+    $waiting = $this->stock->confirmOrder([$this->stock->line('BEANS', 2, 'BOX')]);
+    $lastWeek = CompanyTime::today()->subWeek();
+    DB::table('stock_transaction')->where('id', $earlier->id)->update(['delivered_at' => $lastWeek->setTime(12, 0)->utc()]);
+
+    $references = fn (Testable $list) => collect($list->call('loadRows')->viewData('rows')->items())->pluck('reference')->sort()->values()->all();
+    $list = Livewire::actingAs($this->stock->user)->test(TransactionList::class, ['type' => 'OUT'])
+        ->assertSee(__('transactions.filters.delivered_from'));
+
+    expect($references($list))->toEqualCanonicalizing([$today->doc_no, $earlier->doc_no, $waiting->doc_no])
+        ->and($references($list->set('deliveredFrom', CompanyTime::today()->toDateString())))->toBe([$today->doc_no])
+        ->and($references($list->set('deliveredFrom', '')->set('deliveredTo', $lastWeek->toDateString())))->toBe([$earlier->doc_no])
+        ->and($references($list->set('deliveredFrom', $lastWeek->toDateString())->set('deliveredTo', $lastWeek->toDateString())))->toBe([$earlier->doc_no]);
+
+    // The wrong way round: no rows, and the error next to the dates.
+    $list->set('deliveredFrom', CompanyTime::today()->toDateString())->set('deliveredTo', $lastWeek->toDateString())
+        ->assertSee(__('feedback.date_order'));
+    expect($references($list))->toBe([]);
+});
+
+it('has no Delivered on filter on other lists', function () {
+    Livewire::actingAs($this->stock->user)->test(TransactionList::class, ['type' => 'IN'])
+        ->assertDontSee(__('transactions.filters.delivered_from'));
 });
 
 it('refuses to confirm the delivery of a note that has not been dispatched', function () {
