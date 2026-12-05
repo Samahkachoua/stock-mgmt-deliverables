@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\ThemeSwitcher;
+use App\Support\Theme;
 use Livewire\Livewire;
 
 it('defaults to the system theme', function () {
@@ -40,6 +41,21 @@ it('renders the dark class on the server for a dark-theme user', function () {
         ->get(route('receive'))
         ->assertSee('data-theme="dark"', false)
         ->assertSee('class="dark"', false);
+});
+
+it('remembers a signed-in user\'s theme in this browser', function () {
+    $user = userWithWarehouses();
+    $user->update(['preferred_theme' => 'light']);
+
+    $this->actingAs($user)
+        ->get(route('receive'))
+        ->assertCookie(Theme::COOKIE, 'light');
+});
+
+it('shows the sign-in page in this browser\'s last theme', function () {
+    $this->withCookie(Theme::COOKIE, 'light')
+        ->get(route('login'))
+        ->assertSee('data-theme="light"', false);
 });
 
 it('keeps a guest theme choice in the session', function () {

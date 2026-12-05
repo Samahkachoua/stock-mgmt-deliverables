@@ -240,8 +240,8 @@ them so users get a clear, translated message instead of a raw DB error.
 14. **Orders reserve stock; a Delivery note has three steps.** Saving an Order
     reserves its lines (`stock_reservation`, cached in
     `stock_balance.qty_reserved`); editing releases and reserves again,
-    cancelling releases. Confirming creates a Delivery note in `CONFIRMED` that
-    takes over the reservation (no movement). Dispatch (`DISPATCHED`) needs a
+    cancelling releases. Confirming creates a Delivery note in `CONFIRMED`, dated
+    the Order's delivery date, that takes over the reservation (no movement). Dispatch (`DISPATCHED`) needs a
     driver chosen from Settings › Drivers (`driver`, company-wide; permissions
     `driver.view/create/edit/delete`; a driver on a note can't be deleted); the
     note keeps a copy of their name, licence, national ID, phone and truck

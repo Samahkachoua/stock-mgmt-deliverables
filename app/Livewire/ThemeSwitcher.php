@@ -35,6 +35,8 @@ class ThemeSwitcher extends Component
             session()->put('theme', $theme);
         }
 
+        Theme::remember($theme);
+
         $this->theme = $theme;
         $this->skipRender();
     }

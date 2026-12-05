@@ -1,7 +1,7 @@
 {{--
     Lines of a document on the A4 print: a fully ruled table with a blue
     header (SKU | Description | Unit of measure | Expiry date | Qty).
-    Transfers show Sent | Received, adjustments In system | Counted | Difference
+    Transfers show Sent | Received (delivery notes plain Qty), adjustments In system | Counted | Difference
     in place of Qty. Expiry date appears when the type records it and a line has one;
     batches are never printed.
     A draft passes no type: plain Qty.
@@ -13,9 +13,10 @@
 @use('App\Support\Format')
 
 @php
-    $mode = $type === null ? 'quantity' : ($type->dispatchReceive() || $type->deliverySteps() ? 'transfer' : ($type->hasLineColumn('counted') ? 'count' : 'quantity'));
-    $sentLabel = __($type?->deliverySteps() ? 'deliveries.deliver.ordered' : 'transactions.lines.sent');
-    $receivedLabel = __($type?->deliverySteps() ? 'deliveries.deliver.delivered' : 'transactions.lines.received');
+    // A delivery note prints plain Qty (what was ordered), never a Delivered column.
+    $mode = $type === null ? 'quantity' : ($type->dispatchReceive() ? 'transfer' : ($type->hasLineColumn('counted') ? 'count' : 'quantity'));
+    $sentLabel = __('transactions.lines.sent');
+    $receivedLabel = __('transactions.lines.received');
     $expiries = collect($lines)->contains(fn ($line) => filled($line['expiry'] ?? null))
         && ($type === null || $type->hasLineColumn('expiry') || $type->hasLineColumn('expiry_pick') || $mode === 'count');
     $total = collect($lines)->sum(fn ($line) => match ($mode) {

@@ -14,6 +14,7 @@ use App\Services\Stock\Exceptions\InsufficientStock;
 use App\Services\Stock\Exceptions\NotAllowed;
 use App\Services\Stock\Exceptions\PostingRejected;
 use App\Services\Stock\PostingService;
+use App\Support\CompanyTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -381,6 +382,26 @@ it('has the database refuse an order without a priority or delivered before its 
 
     expect(fn () => DB::transaction(fn () => DB::table('stock_draft')->where('id', $draft->id)->update(['priority' => null])))->toThrow(QueryException::class)
         ->and(fn () => DB::transaction(fn () => DB::table('stock_draft')->where('id', $draft->id)->update(['delivery_date' => CarbonImmutable::today()->subDay()->toDateString()])))->toThrow(QueryException::class);
+});
+
+it('dates the delivery note of a confirmed order on its delivery date, and keeps the day it was delivered', function () {
+    $this->stock->post('IN', [$this->stock->line('BEANS', 10)]);
+    $deliveryDate = CarbonImmutable::today()->addDays(3)->toDateString();
+    $draft = $this->drafts->save(deliveryOrder($this, CarbonImmutable::today()->addDays(3), 'NORMAL'), $this->stock->user);
+
+    [$note] = $this->drafts->confirm($draft, $this->stock->user);
+
+    expect($note->status)->toBe('CONFIRMED')
+        ->and(DB::table('stock_transaction')->where('id', $note->id)->value('document_date'))->toBe($deliveryDate);
+
+    app(PostingService::class)->dispatchDelivery($note, driver()->id, $this->stock->user);
+    app(PostingService::class)->deliver($note, Stock::deliveredInFull($note), $this->stock->user);
+
+    // Delivered today: the note keeps its date, the stock leaves on the day it was delivered.
+    $header = DB::table('stock_transaction')->where('id', $note->id)->first(['document_date', 'delivered_at']);
+    expect($header->document_date)->toBe($deliveryDate)
+        ->and(CarbonImmutable::parse($header->delivered_at)->setTimezone(CompanyTime::zone())->toDateString())->toBe(CompanyTime::today()->toDateString())
+        ->and($this->stock->balance('BEANS'))->toBe(6.0);
 });
 
 it('needs a batch on a draft receipt line of an expiry item, with the date the batch already has', function () {

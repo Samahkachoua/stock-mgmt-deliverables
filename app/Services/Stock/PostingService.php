@@ -839,7 +839,8 @@ final class PostingService
     public const DELIVERY_REASONS = ['NOT_AVAILABLE', 'REFUSED', 'DAMAGED', 'REPLACED'];
 
     /**
-     * The Delivery note of a confirmed Order: CONFIRMED, today, with the Order's
+     * The Delivery note of a confirmed Order: CONFIRMED, dated the Order's
+     * delivery date, with the Order's
      * lines (and serials), taking over the Order's reservations. Lines the Order
      * holds nothing for (saved before reservations existed) are reserved now.
      * An expired lot is refused, as it could not be delivered.
@@ -903,7 +904,8 @@ final class PostingService
             'warehouse_id' => $warehouseId,
             'customer_id' => $draft->customer_id,
             'reference_note' => $draft->reference_note,
-            'document_date' => $today,
+            // Dated the day the Order is to be delivered (required on every Order, ck_stock_draft_delivery).
+            'document_date' => $draft->delivery_date,
             'created_by' => $by->id,
             'draft_id' => $draft->id,
             'customer_branch_id' => $draft->customer_branch_id,

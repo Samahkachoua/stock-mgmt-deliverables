@@ -407,6 +407,13 @@ it('takes a delivery note through its steps on the details page', function () {
         ->assertSee(__('deliveries.deliver.ordered'))
         ->assertSee(__('deliveries.deliver.delivered'))
         ->assertDontSee(__('deliveries.deliver.confirm'));
+
+    // The print shows the quantity ordered only, never a Delivered column.
+    $this->get(route('delivery-note.print', $note->doc_no))
+        ->assertOk()
+        ->assertSee(__('print.lines.qty'))
+        ->assertDontSee('>'.__('deliveries.deliver.delivered').'</th>', false)
+        ->assertDontSee('>'.__('deliveries.deliver.ordered').'</th>', false);
 });
 
 it('asks before cancelling a confirmed delivery note, saying its stock becomes available', function () {
