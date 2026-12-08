@@ -310,7 +310,7 @@ html.print-view,
 html.print-view[lang='ar'] {
     --fs-small: 0.75rem;
     --fs-label: 0.75rem;
-    --fs-table: 0.875rem;
+    --fs-table: 0.8125rem; /* item lines one step under the body text */
     --fs-body: 0.875rem;
     --fs-lead: 1rem;
     --fs-h3: 1.125rem;
@@ -318,7 +318,7 @@ html.print-view[lang='ar'] {
     --fs-h1: 1.5rem;
     /* Tailwind's own line heights for text-xs ... text-2xl. */
     --lh-small: calc(1 / 0.75);
-    --lh-table: calc(1.25 / 0.875);
+    --lh-table: calc(1.125 / 0.8125);
     --lh-body: calc(1.25 / 0.875);
     --lh-lead: 1.5;
     --lh-h3: calc(1.75 / 1.125);
