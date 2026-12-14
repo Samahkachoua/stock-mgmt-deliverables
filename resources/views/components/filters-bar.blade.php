@@ -1,10 +1,11 @@
 {{--
-    Search plus optional Warehouse / Customer / Branch / Status / Storage / Date from + Date to / Direction filters
-    for a Livewire list. Binds to the component's `search`, `warehouse`, `customer`, `branch`, `status`,
+    Search plus optional Warehouse / Customer / Trip type / Driver / Branch / Status / Storage / Date from + Date to / Direction filters
+    for a Livewire list. Binds to the component's `search`, `warehouse`, `customer`, `type`, `driver`, `branch`, `status`,
     `storage`, `dateFrom`, `dateTo` and `direction` properties and calls `resetFilters()`.
     Leave a filter's prop out to hide it.
     <x-filters-bar :customers="[id => name]" :statuses="[code => label]" dates :date-error="$dateError" :search-placeholder="..." />
-    `dates` shows the two date pickers (x-date-range); `date-error` outlines them in red.
+    `dates` shows the two date pickers (x-date-range); `date-error` outlines them in red;
+    `date-from-label` / `date-to-label` name them (e.g. "Delivery date from").
     `delivered-dates` adds "Delivered from" / "Delivered to" (`deliveredFrom`, `deliveredTo`); `delivered-error` outlines them.
     `all-statuses` relabels the status filter's default option (e.g. "All statuses, pending first").
 
@@ -19,6 +20,10 @@
     'warehouses' => null,
     'customers' => null,
     'branches' => null,
+    // Trips (`driver`): driver id => name.
+    'drivers' => null,
+    // Trips (`type`): what a trip carries, trip type => label.
+    'tripTypes' => null,
     'statuses' => null,
     // Item storage status (`storage`): code => label, App\Reports\Filter::NO_STORAGE for "Not set".
     'storages' => null,
@@ -26,6 +31,9 @@
     'groups' => null,
     'dates' => false,
     'dateError' => false,
+    // The two date fields' own labels (default "Date from" / "Date to"), e.g. Trips: "Delivery date from".
+    'dateFromLabel' => null,
+    'dateToLabel' => null,
     // Delivery notes: a second pair on the day delivered.
     'deliveredDates' => false,
     'deliveredError' => false,
@@ -46,6 +54,8 @@
         $warehouses === null ? null : $select('warehouse', 'keyboard_arrow_down', __('transactions.filters.warehouse'), $warehouses),
         $customers === null ? null : $select('customer', 'keyboard_arrow_down', __('transactions.filters.customer'), ['' => __('transactions.filters.all_customers')] + $customers),
         $groups === null ? null : $select('group', 'keyboard_arrow_down', __('notifications.filters.group'), ['' => __('notifications.filters.all_groups')] + $groups),
+        $tripTypes === null ? null : $select('type', 'keyboard_arrow_down', __('trips.fields.type'), ['' => __('trips.filters.all_types')] + $tripTypes),
+        $drivers === null ? null : $select('driver', 'keyboard_arrow_down', __('trips.filters.driver'), ['' => __('trips.filters.all_drivers')] + $drivers),
         $branches === null ? null : $select('branch', 'keyboard_arrow_down', __('drafts.filters.branch'), ['' => __('drafts.filters.all_branches')] + $branches),
         $statuses === null ? null : $select('status', 'keyboard_arrow_down', __('transactions.filters.status'), ['' => $allStatuses ?? __('transactions.filters.all_statuses')] + $statuses),
         $storages === null ? null : $select('storage', 'keyboard_arrow_down', __('reports.filters.storage_status'), ['' => __('reports.filters.all_storage')] + $storages),
@@ -105,7 +115,7 @@
                 @endforeach
 
                 @if ($dates)
-                    <x-date-range :error="$dateError" data-filter />
+                    <x-date-range :error="$dateError" :from-label="$dateFromLabel" :to-label="$dateToLabel" data-filter />
                 @endif
 
                 @if ($deliveredDates)

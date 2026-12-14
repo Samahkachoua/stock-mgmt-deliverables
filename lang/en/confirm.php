@@ -58,6 +58,11 @@ return [
             'body' => ':name can no longer be chosen for new operations. You can turn it back on later.',
             'button' => 'Deactivate customer',
         ],
+        'customer_storage_email' => [
+            'title' => 'Deactivate storage email :name?',
+            'body' => ':name will no longer receive delivery notes when orders are confirmed. You can turn it back on later.',
+            'button' => 'Deactivate email',
+        ],
         'customer_branch' => [
             'title' => 'Deactivate branch :name?',
             'body' => ':name can no longer be chosen on new drafts. You can turn it back on later.',
@@ -96,8 +101,8 @@ return [
         'item_has_records' => ':name has stock records and can’t be deleted. Turn off “In use” to hide it instead.',
         'unit_in_use' => '{1} :name is used by 1 item and can’t be deleted.|[2,*] :name is used by :count items and can’t be deleted.',
         'unit_on_documents' => ':name is used on saved operations and can’t be deleted.',
-        'driver_in_use' => '{1} :name is on 1 delivery note and can’t be deleted.|[2,*] :name is on :count delivery notes and can’t be deleted.',
         'role_system' => ':name is a built-in role and can’t be deleted.',
         'role_in_use' => '{1} :name is given to 1 user and can’t be deleted.|[2,*] :name is given to :count users and can’t be deleted.',
+        'driver_on_trips' => '{1} :name is on 1 trip and can’t be deleted.|[2,*] :name is on :count trips and can’t be deleted.',
     ],
 ];

@@ -319,5 +319,7 @@ return [
         'cancelled' => 'ألغاه :name',
         'edited' => 'عدّله :name',
         'confirmed' => 'أكّده :name، وتم تحديث المخزون',
+        'trip_paid' => 'تم تحديدها كمدفوعة بواسطة :name',
+        'trip_unpaid' => 'تم تحديدها كغير مدفوعة بواسطة :name',
     ],
 ];

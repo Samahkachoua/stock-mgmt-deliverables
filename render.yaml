@@ -2,13 +2,13 @@
 # Values marked sync: false are entered in the Render dashboard, never committed.
 services:
   - type: web
-    name: fmc-supply-chain
+    name: etls-supply-chain
     runtime: docker
     dockerfilePath: ./Dockerfile
     healthCheckPath: /up
     envVars:
       - key: APP_NAME
-        value: FMC Supply Chain
+        value: ETLS Supply Chain
       - key: APP_ENV
         value: production
       - key: APP_DEBUG

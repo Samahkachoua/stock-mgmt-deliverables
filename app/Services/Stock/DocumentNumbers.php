@@ -22,6 +22,11 @@ final class DocumentNumbers
     /** Width of the number part (000045). */
     private const DIGITS = 6;
 
+    /** Trips (App\Services\Trips\TripService): TRP-ACME-2026-000001, doc_counter scope TRIP. */
+    public const TRIP_PREFIX = 'TRP';
+
+    public const TRIP_SCOPE = 'TRIP';
+
     public function forTransaction(TypeUi $type, string $customerId, int $year): string
     {
         return self::format($type->prefix(), $this->customerCode($customerId), $year, $this->take($type->code, $customerId, $year));
@@ -33,6 +38,14 @@ final class DocumentNumbers
     public function forDraft(DraftUi $draft, string $customerId, int $year): string
     {
         return self::format($draft->prefix(), $this->customerCode($customerId), $year, $this->take(self::draftScope($draft->code), $customerId, $year));
+    }
+
+    /**
+     * A trip's reference, e.g. TRP-ACME-2026-000003 (scope TRIP).
+     */
+    public function forTrip(string $customerId, int $year): string
+    {
+        return self::format(self::TRIP_PREFIX, $this->customerCode($customerId), $year, $this->take(self::TRIP_SCOPE, $customerId, $year));
     }
 
     public static function format(string $prefix, string $customerCode, int $year, int $number): string

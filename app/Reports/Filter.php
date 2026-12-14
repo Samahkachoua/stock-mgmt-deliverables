@@ -84,13 +84,14 @@ final class Filter
     }
 
     /**
-     * The "Date from" / "Date to" pair every dated report has, empty by default.
+     * The "Date from" / "Date to" pair every dated report has, empty by default;
+     * a report on one kind of date names it (e.g. "Delivery date from").
      *
      * @return array{0: self, 1: self}
      */
-    public static function dates(): array
+    public static function dates(string $fromLabel = 'reports.filters.from', string $toLabel = 'reports.filters.to'): array
     {
-        return [self::date('from', 'reports.filters.from'), self::date('to', 'reports.filters.to')];
+        return [self::date('from', $fromLabel), self::date('to', $toLabel)];
     }
 
     public static function number(string $name, string $label, int $default, int $min, int $max): self

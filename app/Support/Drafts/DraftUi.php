@@ -135,6 +135,14 @@ final class DraftUi
         return (bool) ($this->config['branch'] ?? false);
     }
 
+    /**
+     * Whether the A4 printout shows an Expiry date column (draft receipts don't).
+     */
+    public function printsExpiry(): bool
+    {
+        return (bool) ($this->config['print_expiry'] ?? true);
+    }
+
     /** Stock comes in (receipt): expiry dates typed, serials typed. */
     public function receives(): bool
     {

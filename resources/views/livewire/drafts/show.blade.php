@@ -17,8 +17,8 @@
                     {{ $kind->label('confirm') }}
                 </x-submit-button>
             @endif
-            @if ($canEdit)
-                <a href="{{ $kind->route('edit', $draft['reference']) }}" wire:navigate class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg shadow-card hover:bg-card-hover">
+            @if ($canEdit || $editNoteUrl !== null)
+                <a href="{{ $editNoteUrl ?? $kind->route('edit', $draft['reference']) }}" wire:navigate class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg shadow-card hover:bg-card-hover">
                     <x-icon name="edit" class="text-muted" />
                     {{ __('drafts.actions.edit') }}
                 </a>

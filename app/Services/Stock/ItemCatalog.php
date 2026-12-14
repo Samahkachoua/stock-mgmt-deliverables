@@ -121,10 +121,9 @@ final class ItemCatalog
             ->get(['product_id', 'qty_base', 'qty_reserved', 'expiry_date', 'batch_key'])
             ->groupBy('product_id');
 
-        // An Order being edited: what it holds itself is available to it.
+        // An Order being edited: what it holds itself (or its Confirmed Delivery note) is available to it.
         $own = $ownDraftId === null || $warehouseId === null ? collect() : DB::table('stock_reservation as r')
-            ->join('stock_draft_line as l', 'l.id', '=', 'r.draft_line_id')
-            ->where('l.draft_id', $ownDraftId)
+            ->whereIn('r.id', Reservations::heldByOrder($ownDraftId))
             ->where('r.warehouse_id', $warehouseId)
             ->groupBy('r.product_id', 'r.expiry_date', 'r.batch_no')
             ->get(['r.product_id', 'r.expiry_date', 'r.batch_no', DB::raw('sum(r.qty_base) as qty')])

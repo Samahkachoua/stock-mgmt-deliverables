@@ -17,11 +17,13 @@ use App\Services\Stock\Exceptions\StockException;
 use App\Support\Audit;
 use App\Support\Batches;
 use App\Support\CompanyTime;
+use App\Support\Deliveries\StorageEmailNotifier;
 use App\Support\Drafts\DraftNotifier;
 use App\Support\Drafts\DraftTypes;
 use App\Support\Drafts\DraftUi;
 use App\Support\Format;
 use App\Support\Ids;
+use App\Support\Transactions\TransactionTypes;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -131,6 +133,98 @@ final class DraftService
     }
 
     /**
+     * Changes a confirmed Order whose Delivery note is still Confirmed (not
+     * dispatched): the Order gets $input's lines, delivery date and note, and
+     * its Delivery note is written again from it, keeping its number. Staff
+     * with stock.out.edit in the note's warehouse only; the customer,
+     * warehouse and branch stay as they are. All in one transaction: when the
+     * new lines can't be reserved, nothing changes.
+     *
+     * @return StockTransaction the Delivery note, updated
+     *
+     * @throws StockException with the form's row key as row
+     */
+    public function editConfirmed(StockDraft $order, DraftInput $input, User $by): StockTransaction
+    {
+        $kind = DraftTypes::get($input->type);
+        $this->lineIds = [];
+
+        $note = DB::transaction(function () use ($kind, $order, $input, $by) {
+            // The note first, as Dispatch and Cancel lock it: they wait for this edit, or it for them.
+            $note = DB::table('stock_transaction')
+                ->where('draft_id', $order->id)
+                ->whereIn('status', ['CONFIRMED', 'DISPATCHED', 'POSTED'])
+                ->lockForUpdate()
+                ->first();
+
+            if ($note === null) {
+                throw new AlreadyProcessed('deliveries.errors.cancelled');
+            }
+
+            self::assertNoteEditable($note);
+
+            if (! self::mayEditConfirmed($by, $note) || $kind->receives()) {
+                throw new NotAllowed('deliveries.errors.cannot_edit');
+            }
+
+            $header = DB::table('stock_draft')->where('id', $order->id)->lockForUpdate()->first();
+
+            // Who and where it is for stay as they are: only the lines, dates and note change.
+            if ($input->customerId !== (string) $header->customer_id
+                || $input->warehouseId !== (string) $header->warehouse_id
+                || $input->branchId !== ($header->customer_branch_id === null ? null : (string) $header->customer_branch_id)) {
+                throw new NotAllowed('deliveries.errors.cannot_edit');
+            }
+
+            // What the note holds is the Order's to use again; its new lines are reserved by store().
+            $this->reservations->releaseDeliveryNote((string) $note->id);
+            $this->store($kind, $input, $by, $order, confirmedNote: true);
+            $this->posting->rebuildDeliveryNote($note, $by);
+
+            return $note;
+        });
+
+        // The customer's storage emails get the note again (queued after commit).
+        if ($this->lastSaveChanged) {
+            app(StorageEmailNotifier::class)->confirmed((string) $note->id, updated: true);
+        }
+
+        return StockTransaction::withoutGlobalScopes()->findOrFail($note->id);
+    }
+
+    /**
+     * Whether $by may change this Delivery note (stock_transaction row or
+     * model) while it is Confirmed: its type's edit permission (stock.out.edit)
+     * in its warehouse, staff only (a customer asks the warehouse).
+     */
+    public static function mayEditConfirmed(User $by, object $note): bool
+    {
+        $permission = TransactionTypes::get($note->transaction_type)->editPermission();
+
+        return $permission !== null
+            && ! $by->isCustomerUser()
+            && $by->hasPermission($permission)
+            && $by->canAccessWarehouse((string) $note->warehouse_id);
+    }
+
+    /**
+     * A Delivery note (row) can be changed only while Confirmed: "already
+     * dispatched by Nour at 10:42" once it has left.
+     */
+    private static function assertNoteEditable(object $note): void
+    {
+        $by = fn (?string $userId) => (string) DB::table('app_user')->where('id', $userId)->value('full_name');
+        $at = fn (?string $time) => $time === null ? '' : Format::dateTime(CarbonImmutable::parse($time));
+
+        match ($note->status) {
+            'CONFIRMED' => null,
+            'DISPATCHED' => throw new AlreadyProcessed('deliveries.errors.already_dispatched', ['name' => $by($note->dispatched_by), 'time' => $at($note->dispatched_at)]),
+            'POSTED' => throw new AlreadyProcessed('deliveries.errors.already_delivered', ['name' => $by($note->delivered_by), 'time' => $at($note->delivered_at)]),
+            default => throw new AlreadyProcessed('deliveries.errors.cancelled'),
+        };
+    }
+
+    /**
      * Cancels a draft that is not confirmed yet; nothing else changes.
      *
      * @throws StockException with field `reason` when the reason is missing
@@ -210,17 +304,24 @@ final class DraftService
             : null;
     }
 
-    private function store(DraftUi $kind, DraftInput $input, User $by, ?StockDraft $draft): StockDraft
+    /**
+     * @param  bool  $confirmedNote  editConfirmed(): the Order is confirmed already and its
+     *                               Delivery note still Confirmed (checked there, with its own permission)
+     */
+    private function store(DraftUi $kind, DraftInput $input, User $by, ?StockDraft $draft, bool $confirmedNote = false): StockDraft
     {
         if ($draft !== null) {
             $header = DB::table('stock_draft')->where('id', $draft->id)->lockForUpdate()->first();
-            $this->assertStillDraft($header);
+
+            if (! $confirmedNote || $header->status !== 'POSTED') {
+                $this->assertStillDraft($header);
+            }
 
             if ($input->version !== null && $input->version !== $header->updated_at) {
                 throw $this->changed($header);
             }
 
-            $canEdit = $by->hasPermission($kind->createPermission()) || $by->hasPermission($kind->confirmPermission());
+            $canEdit = $confirmedNote || $by->hasPermission($kind->createPermission()) || $by->hasPermission($kind->confirmPermission());
 
             if (! $canEdit || ! self::canSee($header, $by) || $header->transaction_type !== $kind->code) {
                 throw new NotAllowed('drafts.errors.cannot_edit');

@@ -86,6 +86,8 @@ return [
             'prefix' => 'DN',
             'view' => 'stock.out.view',
             'cancel' => 'stock.out.cancel',
+            // Change a Confirmed (not dispatched) note through its Order's form; staff only.
+            'edit' => 'stock.out.edit',
             // Dispatch and confirm delivery: delivery notes are created from Orders.
             'create' => 'stock.out.create',
             'new' => false,
@@ -192,6 +194,8 @@ return [
     |   branch    true: the draft names the customer branch the goods go to
     |             (orders; required, and it limits branch-linked customer users).
     |             Without it (draft receipts) there is no Branch field at all
+    |   print_expiry false: the A4 printout has no Expiry date column
+    |             (draft receipts); default true
     |
     */
     'drafts' => [
@@ -206,6 +210,8 @@ return [
             'cancel' => 'draft.in.cancel',
             'lang' => 'receipt',
             'notify' => 'notify_draft_receipts',
+            // The printout leaves out the Expiry date column.
+            'print_expiry' => false,
         ],
         'OUT' => [
             'slug' => 'orders',

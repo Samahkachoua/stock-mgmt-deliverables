@@ -12,6 +12,7 @@ use App\Http\Controllers\PasswordResetLinkController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\TripController;
 use App\Livewire\Account\ChangePassword;
 use App\Livewire\Auth\ForgotPassword;
 use App\Livewire\Auth\Login;
@@ -33,6 +34,9 @@ use App\Livewire\Stock\StockByExpiryPage;
 use App\Livewire\Stock\StockPage;
 use App\Livewire\Transactions\TransactionForm;
 use App\Livewire\Transactions\TransactionList;
+use App\Livewire\Trips\TripForm;
+use App\Livewire\Trips\TripList;
+use App\Livewire\Trips\TripPage;
 use App\Support\Navigation\Sidebar;
 use App\Support\Transactions\Documents;
 use Illuminate\Support\Facades\Route;
@@ -78,6 +82,7 @@ Route::middleware(['auth', 'password.changed', 'warehouse'])->group(function () 
         'settings.warehouses' => Settings\Warehouses::class,
         'settings.customers' => Settings\Customers::class,
         'settings.branches' => Settings\Branches::class,
+        'settings.storage-emails' => Settings\StorageEmails::class,
         'settings.units' => Settings\Units::class,
         'settings.drivers' => Settings\Drivers::class,
         'settings.approval-limits' => Settings\ApprovalLimits::class,
@@ -155,6 +160,16 @@ Route::middleware(['auth', 'password.changed', 'warehouse'])->group(function () 
             ->where('reference', Documents::REFERENCE)
             ->middleware($view);
 
+        // A Confirmed Delivery note changed through its Order's form (`edit`: stock.out.edit;
+        // the form checks the note's status and warehouse, StockTransactionPolicy::editConfirmed()).
+        if (isset($type['edit'])) {
+            Route::get('/'.$slug.'/{note}/edit', DraftForm::class)
+                ->name($slug.'.edit')
+                ->defaults('type', $code)
+                ->where('note', Documents::REFERENCE)
+                ->middleware('can:'.$type['edit']);
+        }
+
         // A4 print view of the details page (CLAUDE.md "Printing").
         Route::get('/'.$slug.'/{reference}/print', [TransactionController::class, 'print'])
             ->name($slug.'.print')
@@ -177,6 +192,17 @@ Route::middleware(['auth', 'password.changed', 'warehouse'])->group(function () 
         Route::get('/'.$slug.'/{reference}/print', [DraftController::class, 'print'])->name($slug.'.print')->defaults('type', $code)->where('reference', $reference)->middleware($open);
     }
 
+    // Trips (Outbound › Trips): a truck run carrying Delivery notes; list, new, details, edit, print.
+    Route::middleware('can:trip.view')->group(function () {
+        $reference = Documents::REFERENCE;
+
+        Route::get('/trips', TripList::class)->name('trips');
+        Route::get('/trips/new', TripForm::class)->name('trips.create')->middleware('can:trip.create');
+        Route::get('/trips/{reference}', TripPage::class)->name('trips.show')->where('reference', $reference);
+        Route::get('/trips/{reference}/edit', TripForm::class)->name('trips.edit')->where('reference', $reference)->middleware('can:trip.edit');
+        Route::get('/trips/{reference}/print', [TripController::class, 'print'])->name('trips.print')->where('reference', $reference);
+    });
+
     // Excel import (staged: upload, check, import). Each kind checks its own permissions too.
     Route::middleware('can:product.import')->group(function () {
         Route::get('/imports', ImportList::class)->name('imports');
@@ -193,7 +219,7 @@ Route::middleware(['auth', 'password.changed', 'warehouse'])->group(function () 
     });
 
     // Placeholders until each screen is built.
-    $built = ['home', 'dashboard', 'settings', 'items', 'imports', 'stock', 'stock-by-expiry', 'reports', ...array_column(config('transactions.types'), 'slug'), ...array_column(config('transactions.drafts'), 'slug')];
+    $built = ['home', 'dashboard', 'settings', 'items', 'imports', 'stock', 'stock-by-expiry', 'reports', 'trips', ...array_column(config('transactions.types'), 'slug'), ...array_column(config('transactions.drafts'), 'slug')];
 
     foreach (Sidebar::flatItems() as $item) {
         if (isset($item['route']) && ! in_array($item['route'], $built, true)) {

@@ -138,6 +138,25 @@ class DraftPage extends Component
         $this->redirect($this->kind()->route('show', $draft['reference']), navigate: true);
     }
 
+    /**
+     * The edit page of the Order's Delivery note when it is still Confirmed and
+     * the user may change it (StockTransactionPolicy::editConfirmed()); else null.
+     *
+     * @param  array<string, mixed>  $draft
+     */
+    private function editNoteUrl(array $draft): ?string
+    {
+        if ($draft['status'] !== 'POSTED' || $this->kind()->receives()) {
+            return null;
+        }
+
+        $note = StockTransaction::query()->where('draft_id', $draft['id'])->where('status', 'CONFIRMED')->first();
+
+        return $note !== null && Gate::allows('editConfirmed', $note)
+            ? TransactionTypes::get($note->transaction_type)->route('edit', $note->doc_no)
+            : null;
+    }
+
     public function render(): View
     {
         $draft = $this->draft();
@@ -149,6 +168,8 @@ class DraftPage extends Component
             'draft' => $draft,
             'summary' => DraftDocuments::summary($kind, $draft),
             'canEdit' => Gate::allows('update', $draft['model']),
+            // Confirmed: its Delivery note, while not dispatched, is changed through this Order (stock.out.edit).
+            'editNoteUrl' => $this->editNoteUrl($draft),
             'canConfirm' => $confirm->allowed(),
             // A confirmer who lacks a warehouse of the draft is told which.
             'confirmBlocked' => $draft['status'] === 'DRAFT' && Gate::allows($kind->confirmPermission()) && $confirm->denied() ? $confirm->message() : null,

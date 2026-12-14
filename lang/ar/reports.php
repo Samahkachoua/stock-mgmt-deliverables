@@ -9,6 +9,7 @@ return [
         'exceptions' => 'الخسائر والفروقات',
         'operations' => 'تفاصيل العمليات',
         'security' => 'النشاط والأمان',
+        'trips' => 'الرحلات والسائقون',
     ],
     'lines' => '{0} :count سطر|{1} سطر واحد|{2} سطران|[3,10] :count أسطر|[11,*] :count سطرًا',
 
@@ -29,6 +30,8 @@ return [
         'choose_item' => 'اختر صنفًا…',
         'from' => 'من تاريخ',
         'to' => 'إلى تاريخ',
+        'delivery_from' => 'تاريخ التسليم من',
+        'delivery_to' => 'تاريخ التسليم إلى',
         'status' => 'الحالة',
         'reason' => 'السبب',
         'all_reasons' => 'كل الأسباب',
@@ -78,10 +81,14 @@ return [
         'delivery_note' => 'إذن التسليم',
         'draft_receipt' => 'مسودة الاستلام',
         'receipt' => 'الاستلام',
-        'driver' => 'السائق',
-        'truck' => 'الشاحنة',
         'delivered_at' => 'تاريخ التسليم الفعلي',
         'delivery_date' => 'تاريخ التسليم',
+        'month' => 'الشهر',
+        'trips' => 'الرحلات',
+        'delivery_notes' => 'أذونات التسليم',
+        'transfers' => 'التحويلات',
+        'total_cost' => 'التكلفة الإجمالية',
+        'days_without_trip' => 'أيام منذ تاريخ التسليم',
     ],
 
     'expiry_badge' => [
@@ -191,7 +198,7 @@ return [
 
     'delivery_note_lines' => [
         'title' => 'تفاصيل أذونات التسليم',
-        'description' => 'كل صنف مُسلَّم: المطلوب والمُسلَّم والسائق.',
+        'description' => 'كل صنف مُسلَّم: المطلوب والمُسلَّم.',
     ],
 
     'draft_receipt_lines' => [
@@ -212,6 +219,26 @@ return [
     'delivery_differences' => [
         'title' => 'فروقات التسليم',
         'description' => 'ما سُلِّم أقل من المطلوب، أو صنف آخر، وسبب ذلك.',
+    ],
+
+    'trip_cost' => [
+        'title' => 'تكلفة الرحلات حسب السائق',
+        'description' => 'تكلفة رحلات كل سائق شهريًا، وما دُفع منها وما زال مستحقًا له.',
+        'search' => 'السائق أو الشاحنة',
+        'total' => 'المجموع',
+    ],
+
+    'notes_without_trip' => [
+        'title' => 'غير مسجّل في رحلة بعد',
+        'description' => 'أذونات التسليم والتحويلات التي خرجت (مشحونة أو مسلَّمة أو مستلمة) وليست في أي رحلة: لا سائق ولا تكلفة مسجّلة.',
+        'type' => 'النوع',
+        'all_types' => 'أذونات التسليم والتحويلات',
+        'delivery_note' => 'إذن تسليم',
+        'transfer' => 'تحويل',
+        'status_dispatched' => 'مشحون / قيد النقل',
+        'status_done' => 'مسلَّم / مكتمل',
+        'destination' => 'إلى',
+        'done_at' => 'تاريخ التسليم / الاستلام',
     ],
 
     'audit_log' => [
@@ -296,6 +323,7 @@ return [
             'split_from' => 'مقسومة من',
             'split_into' => 'مقسومة إلى',
             'storage_status' => 'حالة التخزين',
+            'storage_statuses' => 'حالات التخزين',
             'to_warehouse_id' => 'إلى المستودع',
             'truck_no' => 'رقم الشاحنة',
             'warehouse_id' => 'المستودع',
@@ -308,8 +336,10 @@ return [
         'no_changes' => 'لم تُسجَّل قيم حقول لهذا الإجراء.',
         'entities' => [
             'stock_draft' => 'طلبية أو مسودة استلام',
+            'customer_storage_email' => 'بريد التخزين',
             'customer_branch' => 'فرع',
             'driver' => 'سائق',
+            'trip' => 'رحلة',
             'stock_transaction' => 'عملية مخزون',
             'product' => 'صنف',
             'app_user' => 'مستخدم',
@@ -333,6 +363,8 @@ return [
             'RECEIVE' => 'استلام',
             'IMPORT' => 'استيراد',
             'CANCEL' => 'إلغاء',
+            'PAID' => 'تحديد كمدفوعة',
+            'UNPAID' => 'تحديد كغير مدفوعة',
         ],
     ],
 

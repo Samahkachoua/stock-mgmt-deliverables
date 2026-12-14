@@ -476,6 +476,30 @@ it('prints each item’s storage status on a draft', function () {
         ->assertSee(StorageStatuses::label('AMBIENT'));
 });
 
+it('prints a draft receipt without the expiry date column', function () {
+    $draft = app(DraftService::class)->save(
+        new DraftInput('IN', $this->stock->customer->id, null, $this->stock->warehouse->id, CarbonImmutable::today(), null, [
+            'r1' => new DraftLineInput($this->stock->id('YOGURT'), 'PC', 5, '2027-03-12', batch: 'B-1042'),
+        ]),
+        $this->stock->user,
+    );
+
+    $this->actingAs($this->stock->user)
+        ->get(route('draft-receipts.print', $draft->doc_no))
+        ->assertOk()
+        ->assertSee('Yogurt')
+        ->assertDontSee(__('print.lines.expiry'));
+});
+
+it('prints a receipt with the expiry date column (only its draft leaves it out)', function () {
+    $receipt = $this->stock->post('IN', [$this->stock->line('YOGURT', 5, 'PC', '2027-03-12', batch: 'B-1042')]);
+
+    $this->actingAs($this->stock->user)
+        ->get(route('receive.print', $receipt->doc_no))
+        ->assertOk()
+        ->assertSee(__('print.lines.expiry'));
+});
+
 it('names the printed file after the reference and the branch, without the app name', function () {
     $this->stock->post('IN', [$this->stock->line('BEANS', 10)]);
     $order = savedDraft($this, 'OUT', [1]);

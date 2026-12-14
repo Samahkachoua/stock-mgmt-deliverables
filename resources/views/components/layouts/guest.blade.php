@@ -10,7 +10,8 @@
             </div>
 
             <div class="auth-panel flex items-center justify-center overflow-hidden max-md:hidden" aria-hidden="true">
-                {{-- WebP (≈370 KB) first; the JPEG (≈620 KB) for browsers without it. --}}
+                {{-- Normal sign-in photo: restore after Christmas (and remove the video below).
+                WebP (≈370 KB) first; the JPEG (≈620 KB) for browsers without it.
                 <picture class="w-full">
                     <source srcset="{{ asset('images/brand/login-bg.webp') }}" type="image/webp">
                     <img
@@ -21,6 +22,15 @@
                         class="auth-photo block h-auto w-full"
                     >
                 </picture>
+                --}}
+
+                {{-- Christmas: looping video (1280 x 720, same ratio as the photo), muted so browsers autoplay it. --}}
+                <video
+                    src="{{ asset('images/brand/login-bg-video.mp4') }}"
+                    width="1280" height="720"
+                    autoplay muted loop playsinline
+                    class="auth-photo block h-auto w-full"
+                ></video>
             </div>
 
             <main class="flex items-center justify-center px-4 pb-16 [grid-area:form] md:pt-6 xl:pt-0">

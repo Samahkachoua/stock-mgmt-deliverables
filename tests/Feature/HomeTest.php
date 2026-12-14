@@ -98,7 +98,7 @@ it('shows orders to confirm and delivery notes to dispatch, with the most urgent
 
 it('marks a delivery note that has been on the road since yesterday as overdue', function () {
     $note = $this->stock->confirmOrder([$this->stock->line('BEANS', 1)]);
-    app(PostingService::class)->dispatchDelivery($note, driver()->id, $this->data->admin);
+    app(PostingService::class)->dispatchDelivery($note, $this->data->admin);
     $note->forceFill(['dispatched_at' => now()->subDays(2)])->save();
 
     $card = homeCard(Livewire::actingAs($this->data->beirutManager)->test(Home::class), 'dispatched');

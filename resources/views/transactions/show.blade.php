@@ -16,6 +16,10 @@
     // Dispatched first, then delivered: never straight from Confirmed.
     $canDispatch = $mayDeliver && $status === 'CONFIRMED';
     $canDeliver = $mayDeliver && $status === 'DISPATCHED';
+    // A Confirmed note is changed through its Order's form (stock.out.edit, staff only).
+    $canEditNote = $ui->editPermission() !== null && $status === 'CONFIRMED'
+        && ($noteModel = \App\Models\StockTransaction::query()->find($document['id'])) !== null
+        && Gate::allows('editConfirmed', $noteModel);
 
     $canCancelPosted = $ui->cancellable() && Gate::allows($ui->cancelPermission()) && ($ui->dispatchReceive()
         ? $inTransit && $user->canAccessWarehouse($document['warehouse_id'])
@@ -39,6 +43,12 @@
                 @endif
                 @if ($canDispatch)
                     <livewire:transactions.dispatch-delivery :transaction-id="$document['id']" />
+                @endif
+                @if ($canEditNote)
+                    <a href="{{ $ui->route('edit', $document['reference']) }}" wire:navigate class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg shadow-card hover:bg-card-hover">
+                        <x-icon name="edit" class="text-muted" />
+                        {{ __('deliveries.edit.button') }}
+                    </a>
                 @endif
                 {{-- The print view (A4, always light) opens in a new tab and prints itself. --}}
                 <a href="{{ $ui->route('print', $document['reference']) }}" target="_blank" rel="noopener" class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg shadow-card hover:bg-card-hover">

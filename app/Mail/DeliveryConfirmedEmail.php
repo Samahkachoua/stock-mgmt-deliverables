@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Tells a branch's manager (customer_branch.manager_email) that the Delivery
- * note of their Order was confirmed delivered: who, when, the truck, and per
+ * note of their Order was confirmed delivered: who, when, and per
  * line what was ordered, what was delivered and why less. The manager has no
  * account, so there is no link. Queued after the delivery is saved; built in
  * the company's default language when sent (App\Support\Deliveries\DeliveryNotifier).
@@ -62,7 +62,7 @@ class DeliveryConfirmedEmail extends Mailable implements ShouldQueue
             ->leftJoin('app_user as u', 'u.id', '=', 't.delivered_by')
             ->where('t.id', $this->transactionId)
             ->first([
-                't.doc_no', 't.delivered_at', 't.reference_note', 't.driver_name', 't.driver_phone', 't.truck_no',
+                't.doc_no', 't.delivered_at', 't.reference_note',
                 'c.name as customer', 'b.name as branch', 'w.name as warehouse', 'd.doc_no as order', 'u.full_name as by',
             ]);
 
@@ -80,8 +80,6 @@ class DeliveryConfirmedEmail extends Mailable implements ShouldQueue
                 __('deliveries.mail.warehouse') => $header->warehouse,
                 __('deliveries.mail.delivered_on') => Format::dateTime($delivered),
                 __('deliveries.mail.confirmed_by') => $header->by,
-                __('deliveries.mail.driver') => trim(implode(' · ', array_filter([$header->driver_name, $header->driver_phone]))),
-                __('deliveries.mail.truck') => $header->truck_no,
                 __('deliveries.mail.note') => $header->reference_note,
             ], fn ($value) => filled($value)),
             'lines' => $this->lines(),

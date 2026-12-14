@@ -63,7 +63,7 @@ class Permission extends Model
      */
     public const MODULES = [
         'STOCK', 'DRAFT_IN', 'IN', 'DRAFT_OUT', 'OUT', 'TRANSFER', 'ADJUSTMENT', 'DAMAGE',
-        'OPENING_BALANCE', 'PRODUCT', 'MASTERDATA', 'DRIVER', 'REPORT', 'ADMIN',
+        'OPENING_BALANCE', 'PRODUCT', 'MASTERDATA', 'DRIVER', 'TRIP', 'REPORT', 'ADMIN',
     ];
 
     /**
@@ -73,7 +73,7 @@ class Permission extends Model
      */
     public const SECTIONS = [
         'inbound' => ['DRAFT_IN', 'IN'],
-        'outbound' => ['DRAFT_OUT', 'OUT', 'DRIVER'],
+        'outbound' => ['DRAFT_OUT', 'OUT', 'DRIVER', 'TRIP'],
         'inventory' => ['STOCK', 'TRANSFER', 'ADJUSTMENT', 'DAMAGE', 'OPENING_BALANCE'],
         'reports' => ['REPORT'],
         'setup' => ['PRODUCT', 'MASTERDATA', 'ADMIN'],

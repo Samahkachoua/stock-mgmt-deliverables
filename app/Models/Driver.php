@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A driver (Settings › Drivers), shared by all warehouses. A Delivery note is
- * dispatched with one and keeps a copy of their details at that moment.
+ * A driver (Settings › Drivers), shared by all warehouses. Not linked to
+ * delivery notes: a trip (App\Models\Trip) carries the driver.
  *
  * @property string $id
  * @property string $name
@@ -34,13 +34,13 @@ class Driver extends Model
         'truck_no',
     ];
 
-    /** How many delivery notes were dispatched with this driver (then it can't be deleted). */
-    public function notesCount(): int
+    /** Trips this driver is on (a driver on a trip can't be deleted). */
+    public function tripsCount(): int
     {
-        return DB::table('stock_transaction')->where('driver_id', $this->id)->count();
+        return DB::table('trip')->where('driver_id', $this->id)->count();
     }
 
-    /** "Karim Haddad · TR-77", as the dispatch dropdown shows it. */
+    /** "Karim Haddad · TR-77". */
     public function label(): string
     {
         return $this->name.' · '.$this->truck_no;

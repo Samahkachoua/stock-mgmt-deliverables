@@ -4,11 +4,24 @@ namespace App\Policies;
 
 use App\Models\StockTransaction;
 use App\Models\User;
+use App\Services\Stock\DraftService;
 use App\Support\Transactions\TransactionTypes;
 use Illuminate\Auth\Access\Response;
 
 class StockTransactionPolicy
 {
+    /**
+     * Change a Delivery note through its Order (Edit): still Confirmed (not
+     * dispatched), confirmed from an Order, and DraftService::mayEditConfirmed()
+     * (stock.out.edit in its warehouse, staff only). The service checks again.
+     */
+    public function editConfirmed(User $user, StockTransaction $transaction): bool
+    {
+        return $transaction->status === 'CONFIRMED'
+            && $transaction->draft_id !== null
+            && DraftService::mayEditConfirmed($user, $transaction);
+    }
+
     /**
      * Approve or reject a document waiting for approval: the type's approve
      * permission, in one of the user's warehouses, and never one's own document

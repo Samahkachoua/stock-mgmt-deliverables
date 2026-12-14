@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $warehouse_id
  * @property string|null $to_warehouse_id
  * @property string|null $customer_id
+ * @property string|null $draft_id the Order it was confirmed from (Delivery note)
  * @property string|null $reason_code
  * @property string $created_by
  */

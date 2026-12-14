@@ -4,11 +4,12 @@
     Transfers show Sent | Received (delivery notes plain Qty), adjustments In system | Counted | Difference
     in place of Qty. Expiry date appears when the type records it and a line has one;
     batches are never printed.
-    A draft passes no type: plain Qty.
+    A draft passes no type: plain Qty. :expiry="false" never prints the
+    Expiry date column (draft receipts).
     <x-print-lines-table :type="$type" :lines="$document['lines']" />
-    <x-print-lines-table :lines="$draft['lines']" />
+    <x-print-lines-table :lines="$draft['lines']" :expiry="$kind->printsExpiry()" />
 --}}
-@props(['type' => null, 'lines' => []])
+@props(['type' => null, 'lines' => [], 'expiry' => true])
 
 @use('App\Support\Format')
 
@@ -17,7 +18,7 @@
     $mode = $type === null ? 'quantity' : ($type->dispatchReceive() ? 'transfer' : ($type->hasLineColumn('counted') ? 'count' : 'quantity'));
     $sentLabel = __('transactions.lines.sent');
     $receivedLabel = __('transactions.lines.received');
-    $expiries = collect($lines)->contains(fn ($line) => filled($line['expiry'] ?? null))
+    $expiries = $expiry && collect($lines)->contains(fn ($line) => filled($line['expiry'] ?? null))
         && ($type === null || $type->hasLineColumn('expiry') || $type->hasLineColumn('expiry_pick') || $mode === 'count');
     $total = collect($lines)->sum(fn ($line) => match ($mode) {
         'transfer' => $line['received'] === null ? $line['base_qty'] : $line['received'] * ($line['base_qty'] / max($line['qty'], 1)),

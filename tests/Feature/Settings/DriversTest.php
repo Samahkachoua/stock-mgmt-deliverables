@@ -3,10 +3,8 @@
 use App\Livewire\Settings\Drivers;
 use App\Models\Driver;
 use App\Models\Warehouse;
-use App\Services\Stock\PostingService;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
-use Tests\Support\Stock;
 
 it('adds a driver and records it', function () {
     Livewire::actingAs(userWithRole('DATA_ENTRY'))
@@ -63,7 +61,7 @@ it('requires every field and refuses a taken licence or national ID', function (
     expect(Driver::count())->toBe(1);
 });
 
-it('deletes a driver no delivery note uses, and records it', function () {
+it('deletes a driver, and records it', function () {
     $driver = driver();
 
     Livewire::actingAs(userWithRole('DATA_ENTRY'))
@@ -75,24 +73,6 @@ it('deletes a driver no delivery note uses, and records it', function () {
 
     expect(Driver::find($driver->id))->toBeNull()
         ->and(DB::table('audit_log')->where('entity', 'driver')->where('entity_id', $driver->id)->value('action'))->toBe('DELETE');
-});
-
-it('cannot delete a driver on a delivery note', function () {
-    $stock = Stock::create();
-    $stock->post('IN', [$stock->line('BEANS', 10)]);
-    $note = $stock->confirmOrder([$stock->line('BEANS', 2)]);
-    $driver = driver();
-    app(PostingService::class)->dispatchDelivery($note, $driver->id, $stock->user);
-
-    Livewire::actingAs(userWithRole('DATA_ENTRY'))
-        ->test(Drivers::class)
-        ->call('askDelete', $driver->id)
-        ->assertHasErrors('delete.'.$driver->id)
-        // No modal: the reason is shown instead.
-        ->assertSet('confirm', null)
-        ->assertSee(trans_choice('confirm.blocked.driver_in_use', 1, ['name' => 'Karim', 'count' => 1]));
-
-    expect(Driver::find($driver->id))->not->toBeNull();
 });
 
 it('lets a user who may only view see the list but change nothing', function () {

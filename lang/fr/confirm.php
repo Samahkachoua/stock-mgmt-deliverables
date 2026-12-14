@@ -58,6 +58,11 @@ return [
             'body' => ':name ne pourra plus être choisi pour de nouvelles opérations. Vous pourrez le réactiver plus tard.',
             'button' => 'Désactiver le client',
         ],
+        'customer_storage_email' => [
+            'title' => 'Désactiver l’e-mail de stockage :name ?',
+            'body' => ':name ne recevra plus les bons de livraison à la confirmation des commandes. Vous pourrez le réactiver plus tard.',
+            'button' => 'Désactiver l’e-mail',
+        ],
         'customer_branch' => [
             'title' => 'Désactiver l’agence :name ?',
             'body' => ':name ne pourra plus être choisie sur les nouveaux brouillons. Vous pourrez la réactiver plus tard.',
@@ -96,8 +101,8 @@ return [
         'item_has_records' => ':name a des enregistrements de stock et ne peut pas être supprimé. Désactivez « En service » pour le masquer.',
         'unit_in_use' => '{1} :name est utilisée par 1 article et ne peut pas être supprimée.|[2,*] :name est utilisée par :count articles et ne peut pas être supprimée.',
         'unit_on_documents' => ':name est utilisée dans des opérations enregistrées et ne peut pas être supprimée.',
-        'driver_in_use' => '{1} :name figure sur 1 bon de livraison et ne peut pas être supprimé.|[2,*] :name figure sur :count bons de livraison et ne peut pas être supprimé.',
         'role_system' => ':name est un rôle intégré et ne peut pas être supprimé.',
         'role_in_use' => '{1} :name est attribué à 1 utilisateur et ne peut pas être supprimé.|[2,*] :name est attribué à :count utilisateurs et ne peut pas être supprimé.',
+        'driver_on_trips' => '{1} :name figure sur 1 tournée et ne peut pas être supprimé.|[2,*] :name figure sur :count tournées et ne peut pas être supprimé.',
     ],
 ];

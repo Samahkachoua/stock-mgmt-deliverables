@@ -14,18 +14,15 @@ it('shows the sign in page to guests', function () {
 it('shows the photo beside the form on the sign in page only', function () {
     $this->get(route('login'))
         ->assertSee('auth-split', false)
-        ->assertSee(asset('images/brand/login-bg.webp'), false)
-        ->assertSee(asset('images/brand/login-bg.jpeg'), false);
+        // Christmas: the video replaces the photo (commented out in layouts.guest); the photo's
+        // checks (login-bg.webp + login-bg.jpeg, both 1600 x 900, WebP lighter) come back with it.
+        ->assertSee(asset('images/brand/login-bg-video.mp4'), false)
+        ->assertDontSee(asset('images/brand/login-bg.webp'), false);
 
     // The 403 page shares the guest layout and keeps the plain layout.
     $this->view('errors.403')->assertDontSee('auth-split', false);
 
-    // Both files exist, are the same 1600 x 900 photo, and the WebP is the lighter one.
-    foreach (['login-bg.webp', 'login-bg.jpeg'] as $file) {
-        expect(public_path('images/brand/'.$file))->toBeFile()
-            ->and(array_slice(getimagesize(public_path('images/brand/'.$file)), 0, 2))->toBe([1600, 900]);
-    }
-    expect(filesize(public_path('images/brand/login-bg.webp')))->toBeLessThan(filesize(public_path('images/brand/login-bg.jpeg')));
+    expect(public_path('images/brand/login-bg-video.mp4'))->toBeFile();
 });
 
 it('signs in an active user', function () {

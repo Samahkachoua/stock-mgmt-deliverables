@@ -140,7 +140,7 @@ function branchOrders(ReportData $data): array
     $main = CustomerBranch::where('customer_id', $data->acme->id)->where('code', 'MAIN')->firstOrFail();
     $airport = CustomerBranch::create(['customer_id' => $data->acme->id, 'code' => 'AIR', 'name' => 'Airport']);
     $onWay = $stock->confirmOrder($beans());
-    app(PostingService::class)->dispatchDelivery($onWay, driver()->id, $stock->user);
+    app(PostingService::class)->dispatchDelivery($onWay, $stock->user);
     DB::table('stock_draft')->where('id', $onWay->draft_id)->update(['customer_branch_id' => $airport->id]);
     DB::table('stock_transaction')->where('id', $onWay->id)->update(['customer_branch_id' => $airport->id]);
 
@@ -245,7 +245,7 @@ function shortDeliveries(ReportData $data): array
     $stock = $data->stock;
     $posting = app(PostingService::class);
     $deliver = function (StockTransaction $note, array $delivered) use ($posting, $stock) {
-        $posting->dispatchDelivery($note, driver()->id, $stock->user);
+        $posting->dispatchDelivery($note, $stock->user);
         $lines = DB::table('stock_transaction_line')->where('transaction_id', $note->id)->orderBy('line_no')->pluck('id')->all();
         $posting->deliver($note, array_combine(array_map('strval', $lines), $delivered), $stock->user);
     };

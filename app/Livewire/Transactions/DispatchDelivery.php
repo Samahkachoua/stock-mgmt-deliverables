@@ -2,12 +2,10 @@
 
 namespace App\Livewire\Transactions;
 
-use App\Models\Driver;
 use App\Models\StockTransaction;
 use App\Models\User;
 use App\Services\Stock\Exceptions\StockException;
 use App\Services\Stock\PostingService;
-use App\Support\Ids;
 use App\Support\Notify;
 use App\Support\Transactions\TransactionTypes;
 use Illuminate\Contracts\View\View;
@@ -18,36 +16,14 @@ use Livewire\Component;
 
 /**
  * "Dispatch" on a Confirmed Delivery note (stock.out.create, in its
- * warehouse): a small dialog where the user chooses one of the drivers
- * (Settings › Drivers; required) and sees their details, then
- * PostingService::dispatchDelivery(). Not a destructive action: nothing
- * changes in stock, so no confirmation question.
+ * warehouse): one button, only a status change (PostingService::
+ * dispatchDelivery()). No dialog and no confirmation question: nothing
+ * changes in stock.
  */
 class DispatchDelivery extends Component
 {
     #[Locked]
     public string $transactionId = '';
-
-    public bool $open = false;
-
-    public string $driverId = '';
-
-    public function show(): void
-    {
-        $this->transaction();
-        $this->resetErrorBag();
-        $this->open = true;
-    }
-
-    public function updatedDriverId(): void
-    {
-        $this->resetErrorBag('driverId');
-    }
-
-    public function close(): void
-    {
-        $this->open = false;
-    }
 
     public function dispatchNote(): void
     {
@@ -56,9 +32,8 @@ class DispatchDelivery extends Component
         abort_unless($user instanceof User, 403);
 
         try {
-            app(PostingService::class)->dispatchDelivery($transaction, $this->driverId, $user);
+            app(PostingService::class)->dispatchDelivery($transaction, $user);
         } catch (StockException $e) {
-            $this->addError($e->field === 'driver_id' ? 'driverId' : 'dispatch', $e->getMessage());
             Notify::error($e->getMessage(), on: $this);
 
             return;
@@ -71,14 +46,9 @@ class DispatchDelivery extends Component
 
     public function render(): View
     {
-        $drivers = $this->open ? Driver::query()->orderBy('name')->orderBy('id')->get() : collect();
+        $this->transaction();
 
-        return view('livewire.transactions.dispatch-delivery', [
-            'reference' => $this->transaction()->doc_no,
-            'drivers' => $drivers,
-            'driver' => Ids::valid($this->driverId) ? $drivers->firstWhere('id', $this->driverId) : null,
-            'canAddDriver' => Gate::allows('create', Driver::class),
-        ]);
+        return view('livewire.transactions.dispatch-delivery');
     }
 
     /**

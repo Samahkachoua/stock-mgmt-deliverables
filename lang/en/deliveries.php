@@ -12,14 +12,16 @@ return [
 
     'dispatch' => [
         'button' => 'Dispatch',
-        'title' => 'Dispatch delivery note :reference?',
-        'hint' => 'Choose the driver taking it out. Their details are kept on the delivery note.',
-        'driver' => 'Driver',
-        'choose_driver' => 'Choose a driver',
-        'no_drivers' => 'There are no drivers yet.',
-        'add_driver' => 'Add one in Settings › Drivers',
-        'confirm' => 'Dispatch',
-        'keep' => 'Not now',
+        'busy' => 'Dispatching…',
+    ],
+
+    // A Confirmed (not dispatched) note changed through its Order's form (stock.out.edit).
+    'edit' => [
+        'button' => 'Edit',
+        'title' => 'Edit delivery note :reference',
+        'notice' => 'Saving changes delivery note :note and order :order together. The stock stays reserved, and the customer’s storage emails get the updated note.',
+        'save' => 'Save changes',
+        'saved' => 'Delivery note :reference updated',
     ],
 
     'deliver' => [
@@ -47,13 +49,9 @@ return [
     ],
 
     'details' => [
+        'delivery_date' => 'Delivery date',
         'dispatched_on' => 'Dispatched on',
         'delivered_on' => 'Delivered on',
-        'driver' => 'Driver',
-        'driver_phone' => 'Driver phone',
-        'truck' => 'Truck',
-        'licence_no' => 'Licence number',
-        'national_id' => 'Driver national ID',
         'short' => 'Short: :qty, :reason',
         'instead_of' => 'Delivered instead of :item',
     ],
@@ -83,8 +81,6 @@ return [
         'warehouse' => 'From warehouse',
         'delivered_on' => 'Delivered on',
         'confirmed_by' => 'Confirmed by',
-        'driver' => 'Driver',
-        'truck' => 'Truck',
         'note' => 'Reference note',
         'item' => 'Item',
         'ordered' => 'Ordered',
@@ -93,10 +89,17 @@ return [
         'why' => 'You get this email as the manager of branch :branch of :customer.',
     ],
 
+    // Order confirmed: the Delivery note PDF to each storage email (StorageGroupEmail).
+    'storage_mail' => [
+        'body' => 'Please find the attached DN for your kind action.',
+        'why' => 'You get this email as the :storages contact of :customer.',
+        'updated_subject' => 'Updated: :title',
+        'updated_body' => 'This delivery note was changed. Please find the updated DN attached; it replaces the one sent before.',
+    ],
+
     'errors' => [
+        'cannot_edit' => 'You don’t have permission to change this delivery note.',
         'already_dispatched' => 'This delivery note was already dispatched by :name at :time.',
-        'driver_required' => 'Choose the driver.',
-        'driver_not_found' => 'This driver was deleted. Choose another one.',
         'not_dispatched' => 'Dispatch this delivery note before confirming the delivery.',
         'already_delivered' => 'This delivery note was already delivered: confirmed by :name at :time.',
         'cancelled' => 'This delivery note was cancelled.',

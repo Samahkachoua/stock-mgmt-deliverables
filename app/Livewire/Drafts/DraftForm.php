@@ -6,6 +6,8 @@ use App\Livewire\Concerns\ConfirmsActions;
 use App\Livewire\Concerns\WarnsBeforeLeaving;
 use App\Models\Customer;
 use App\Models\CustomerBranch;
+use App\Models\StockDraft;
+use App\Models\StockTransaction;
 use App\Models\User;
 use App\Services\Stock\Availability;
 use App\Services\Stock\DraftInput;
@@ -23,6 +25,8 @@ use App\Support\Drafts\DraftTypes;
 use App\Support\Drafts\DraftUi;
 use App\Support\Format;
 use App\Support\Notify;
+use App\Support\Transactions\TransactionTypes;
+use App\Support\Transactions\TypeUi;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -48,6 +52,11 @@ use Livewire\Component;
  *
  * Editing, a user who may confirm drafts also gets "Save and confirm": the
  * changes and the confirmation are saved together, or neither.
+ *
+ * Opened from a Confirmed Delivery note (/delivery-note/{note}/edit, stock.out.edit):
+ * its Order's lines, delivery date and note are changed and the note is
+ * written again from them, keeping its number (DraftService::editConfirmed()).
+ * Customer, branch and warehouse stay as they are; no "Save and confirm".
  */
 #[Layout('components.layouts.app')]
 class DraftForm extends Component
@@ -68,6 +77,10 @@ class DraftForm extends Component
      */
     #[Locked]
     public string $draftId = '';
+
+    /** The Confirmed Delivery note being changed through its Order (doc_no); '' otherwise. */
+    #[Locked]
+    public string $noteReference = '';
 
     /** stock_draft.updated_at as the form opened it: a draft changed since is not overwritten. */
     #[Locked]
@@ -132,7 +145,7 @@ class DraftForm extends Component
     /** @var array<string, string>|null per-request cache: the user's warehouses, id => name */
     private ?array $warehouseNames = null;
 
-    public function mount(string $type, ?string $reference = null): void
+    public function mount(string $type, ?string $reference = null, ?string $note = null): void
     {
         $kind = DraftTypes::get($type);
         $this->type = $kind->code;
@@ -143,9 +156,21 @@ class DraftForm extends Component
             throw new HttpResponseException(new RedirectResponse($kind->route('edit', $current), 301));
         }
 
+        // A Confirmed Delivery note: its Order is what the form changes.
+        if ($note !== null) {
+            $transaction = $this->note($note);
+            $this->authorize('editConfirmed', $transaction);
+            $this->noteReference = $transaction->doc_no;
+            $reference = (string) StockDraft::withoutGlobalScopes()->whereKey($transaction->draft_id)->value('doc_no');
+        }
+
         if ($reference !== null) {
             $draft = DraftDocuments::find($kind, $reference) ?? abort(404);
-            $this->authorize('update', $draft['model']);
+
+            if ($this->noteReference === '') {
+                $this->authorize('update', $draft['model']);
+            }
+
             $this->fill([
                 'reference' => $draft['reference'],
                 'version' => (string) $draft['version'],
@@ -198,7 +223,7 @@ class DraftForm extends Component
 
     public function chooseCustomer(string $id): void
     {
-        if ($id === $this->customerId || ! array_key_exists($id, $this->customerOptions()) || $this->user()->isCustomerUser()) {
+        if ($this->noteReference !== '' || $id === $this->customerId || ! array_key_exists($id, $this->customerOptions()) || $this->user()->isCustomerUser()) {
             $this->customerVersion++;
 
             return;
@@ -234,6 +259,11 @@ class DraftForm extends Component
      */
     public function updatedBranchId(): void
     {
+        // A Delivery note's branch stays as it is (the service refuses another one too).
+        if ($this->noteReference !== '') {
+            return;
+        }
+
         $this->followBranch();
     }
 
@@ -245,7 +275,7 @@ class DraftForm extends Component
      */
     public function chooseWarehouse(string $id): void
     {
-        if ($id === $this->warehouseId || ! array_key_exists($id, $this->warehouseOptions())) {
+        if ($this->noteReference !== '' || $id === $this->warehouseId || ! array_key_exists($id, $this->warehouseOptions())) {
             $this->warehouseVersion++;
 
             return;
@@ -401,7 +431,10 @@ class DraftForm extends Component
         $user = $this->user();
         $draft = $this->reference === '' ? null : (DraftDocuments::find($kind, $this->reference) ?? abort(404));
 
-        if ($draft === null) {
+        if ($this->noteReference !== '') {
+            abort_if($confirm || $draft === null, 403);
+            $this->authorize('editConfirmed', $this->note($this->noteReference));
+        } elseif ($draft === null) {
             Gate::authorize($kind->createPermission());
             abort_if($confirm, 403);
         } else {
@@ -417,6 +450,12 @@ class DraftForm extends Component
 
         $service = app(DraftService::class);
 
+        if ($this->noteReference !== '') {
+            $this->saveNote($service, $draft['model'], $user);
+
+            return;
+        }
+
         try {
             if ($confirm) {
                 $documents = $service->confirm($draft['model'], $user, $this->input());
@@ -424,27 +463,7 @@ class DraftForm extends Component
                 $saved = $service->save($this->input(), $user, $draft['model'] ?? null);
             }
         } catch (StockException $e) {
-            $row = $confirm ? $service->rowOf($e->row) : $e->row;
-
-            // Rule 12: the repeated line and the line it repeats, both in red.
-            if ($e instanceof DuplicateLine) {
-                $other = $confirm ? ($service->rowOf($e->otherRow) ?? $e->otherRow) : $e->otherRow;
-                $row ??= $e->row;
-
-                if (isset($this->lines[$other])) {
-                    $this->addError('lines.'.$other.'.item', $e->getMessage());
-                }
-            }
-
-            if ($row !== null && isset($this->lines[$row])) {
-                $this->addError('lines.'.$row.'.'.($e->field ?? 'qty'), $e->getMessage());
-            } elseif ($row === null && in_array($e->field, ['customer', 'branch', 'warehouse', 'date', 'delivery_date', 'priority', 'reference'], true)) {
-                $this->addError($e->field, $e->getMessage());
-            } else {
-                $this->addError('posting', $e->getMessage());
-            }
-
-            Notify::error($e->getMessage(), on: $this);
+            $this->showRefusal($e, $confirm ? $service : null);
 
             return;
         }
@@ -460,6 +479,56 @@ class DraftForm extends Component
         }
 
         $this->redirect($url, navigate: true);
+    }
+
+    /**
+     * A Confirmed Delivery note changed through its Order: back to the note.
+     */
+    private function saveNote(DraftService $service, StockDraft $order, User $user): void
+    {
+        try {
+            $note = $service->editConfirmed($order, $this->input(), $user);
+        } catch (StockException $e) {
+            $this->showRefusal($e, $service);
+
+            return;
+        }
+
+        $this->allowLeaving();
+        $url = $this->noteUi()->route('show', $note->doc_no);
+        Notify::success(__('deliveries.edit.saved', ['reference' => $note->doc_no]), $url);
+        $this->redirect($url, navigate: true);
+    }
+
+    /**
+     * A save refused: the message on the row or header field it is about (or
+     * above the form), and in a red toast.
+     *
+     * @param  DraftService|null  $rows  when the refusal names saved draft line ids (after confirming), the service that maps them back to form rows
+     */
+    private function showRefusal(StockException $e, ?DraftService $rows): void
+    {
+        $row = $rows !== null ? $rows->rowOf($e->row) : $e->row;
+
+        // Rule 12: the repeated line and the line it repeats, both in red.
+        if ($e instanceof DuplicateLine) {
+            $other = $rows !== null ? ($rows->rowOf($e->otherRow) ?? $e->otherRow) : $e->otherRow;
+            $row ??= $e->row;
+
+            if (isset($this->lines[$other])) {
+                $this->addError('lines.'.$other.'.item', $e->getMessage());
+            }
+        }
+
+        if ($row !== null && isset($this->lines[$row])) {
+            $this->addError('lines.'.$row.'.'.($e->field ?? 'qty'), $e->getMessage());
+        } elseif ($row === null && in_array($e->field, ['customer', 'branch', 'warehouse', 'date', 'delivery_date', 'priority', 'reference'], true)) {
+            $this->addError($e->field, $e->getMessage());
+        } else {
+            $this->addError('posting', $e->getMessage());
+        }
+
+        Notify::error($e->getMessage(), on: $this);
     }
 
     private function notifyInvalid(): void
@@ -510,7 +579,11 @@ class DraftForm extends Component
     public function render(): View
     {
         $kind = $this->kind();
-        $title = $this->reference === '' ? $kind->label('new') : __('drafts.form.edit_title', ['reference' => $this->reference]);
+        $title = match (true) {
+            $this->noteReference !== '' => __('deliveries.edit.title', ['reference' => $this->noteReference]),
+            $this->reference === '' => $kind->label('new'),
+            default => __('drafts.form.edit_title', ['reference' => $this->reference]),
+        };
 
         return view('livewire.drafts.form', [
             'kind' => $kind,
@@ -526,7 +599,9 @@ class DraftForm extends Component
             'showWarehouse' => count($this->warehouseOptions()) > 1 || ! $this->warehouseOk(),
             'customerUser' => $this->user()->isCustomerUser(),
             'priorities' => DraftTypes::priorityOptions(),
-            'canConfirm' => $this->reference !== '' && Gate::allows($kind->confirmPermission()),
+            'canConfirm' => $this->reference !== '' && $this->noteReference === '' && Gate::allows($kind->confirmPermission()),
+            // Changing a Confirmed Delivery note: where the page goes back to, and what it is.
+            'noteUi' => $this->noteReference === '' ? null : $this->noteUi(),
         ])->title($title);
     }
 
@@ -1081,7 +1156,7 @@ class DraftForm extends Component
         return [
             'title' => $this->reference === ''
                 ? __('drafts.leave.title_new', ['type' => $this->kind()->label('singular')])
-                : __('drafts.leave.title', ['reference' => $this->reference]),
+                : __('drafts.leave.title', ['reference' => $this->noteReference ?: $this->reference]),
             'body' => __('confirm.discard.item.body'),
             'button' => __('confirm.discard.item.button'),
         ];
@@ -1090,6 +1165,21 @@ class DraftForm extends Component
     private function kind(): DraftUi
     {
         return DraftTypes::get($this->type);
+    }
+
+    /** The document type the Order becomes (Delivery note). */
+    private function noteUi(): TypeUi
+    {
+        return TransactionTypes::get($this->kind()->code);
+    }
+
+    /** The Delivery note $reference of this form's type, in the user's warehouses (scope), or 404. */
+    private function note(string $reference): StockTransaction
+    {
+        return StockTransaction::query()
+            ->where('transaction_type', $this->noteUi()->code)
+            ->where('doc_no', $reference)
+            ->first() ?? abort(404);
     }
 
     private function user(): User

@@ -241,16 +241,30 @@ them so users get a clear, translated message instead of a raw DB error.
     reserves its lines (`stock_reservation`, cached in
     `stock_balance.qty_reserved`); editing releases and reserves again,
     cancelling releases. Confirming creates a Delivery note in `CONFIRMED`, dated
-    the Order's delivery date, that takes over the reservation (no movement). Dispatch (`DISPATCHED`) needs a
-    driver chosen from Settings › Drivers (`driver`, company-wide; permissions
-    `driver.view/create/edit/delete`; a driver on a note can't be deleted); the
-    note keeps a copy of their name, licence, national ID, phone and truck
-    (`stock_transaction.driver_*`). Deliver (`POSTED`, shown
+    the Order's delivery date, that takes over the reservation (no movement). Dispatch (`DISPATCHED`) is
+    only a status change: one button, no dialog. A Delivery note has no driver
+    (no column; a trip carries it — never copy it onto the notes).
+    Settings › Drivers stays (`driver`, company-wide; permissions
+    `driver.view/create/edit/delete`; a driver on a trip can't be deleted).
+    **Trips** (Outbound › Trips, `trip` / `trip_note`, `App\Services\Trips\TripService`,
+    `trip.view/create/edit`, `TRP-ACME-2026-000001`): one customer, warehouse and
+    delivery date, for Delivery notes or Transfers, never both (`trip.trip_type`,
+    "Trip for", fixed once saved); the form lists that day's Dispatched / Delivered
+    notes (or the Transfers leaving that warehouse, In transit / Received) not on
+    another trip, with items per storage status (`App\Support\Trips\TripNotes`),
+    then driver, a cost typed by hand, Not paid / Paid and a note. A trip changes
+    nothing on its notes; a note is on one trip at a time (unticking sets
+    `released_at`). No cancel: the only status is the payment. Deliver (`POSTED`, shown
     "Delivered") releases the reservation and posts OUT only for the quantities
     delivered: less needs a reason (`PostingService::DELIVERY_REASONS`), a line
     may be replaced by another item (`replaces_line_id`); differences are in
     the Delivery discrepancies report. Cancelling before delivery releases the
-    stock. **Available = in stock − reserved** everywhere stock is taken
+    stock. While Confirmed (not dispatched), a note can be changed by staff with
+    `stock.out.edit` (ADMIN by default; never a customer user) through its
+    Order's form (`/delivery-note/{note}/edit`, `DraftService::editConfirmed()`):
+    the Order gets the new lines, delivery date and note, the note is rebuilt
+    from it (`PostingService::rebuildDeliveryNote()`) keeping its number,
+    customer, branch and warehouse, and the storage emails get the updated note. **Available = in stock − reserved** everywhere stock is taken
     (`Availability`, `ItemCatalog`: item search, hints, Transfer, Damage,
     other Orders); an Order being edited counts its own reservation
     (`ownDraftId`). A count may not go below the reserved quantity, and

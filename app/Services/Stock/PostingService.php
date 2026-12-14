@@ -21,10 +21,10 @@ use App\Support\Audit;
 use App\Support\Batches;
 use App\Support\CompanyTime;
 use App\Support\Deliveries\DeliveryNotifier;
+use App\Support\Deliveries\StorageEmailNotifier;
 use App\Support\Drafts\DraftNotifier;
 use App\Support\Drafts\DraftTypes;
 use App\Support\Format;
-use App\Support\Ids;
 use App\Support\Notifications\ApprovalNotifier;
 use App\Support\Transactions\TransactionTypes;
 use App\Support\Transactions\TypeUi;
@@ -828,6 +828,11 @@ final class PostingService
             // Nobody needs to confirm it any more: the other confirmers' notifications close.
             app(DraftNotifier::class)->confirmed((string) $header->id, $by);
 
+            // An Order: each storage email of the customer gets the Delivery note with its own lines (sent only once this commits).
+            if ($kind->type->deliverySteps()) {
+                app(StorageEmailNotifier::class)->confirmed((string) $created[0]->id);
+            }
+
             return $created;
         }));
     }
@@ -911,6 +916,61 @@ final class PostingService
             'customer_branch_id' => $draft->customer_branch_id,
         ], 'id');
 
+        $lineNo = $this->writeDeliveryNoteLines($transactionId, $lines);
+        $transaction = StockTransaction::withoutGlobalScopes()->findOrFail($transactionId);
+
+        Audit::record('stock_transaction', $transactionId, 'CREATE', null, [
+            'doc_no' => $transaction->doc_no,
+            'type' => $type->code,
+            'status' => 'CONFIRMED',
+            'lines' => $lineNo,
+        ], $by->id);
+
+        return $transaction;
+    }
+
+    /**
+     * A Confirmed Delivery note edited through its Order (DraftService::
+     * editConfirmed(), which has already released the note's reservation and
+     * saved and reserved the Order's new lines): the note's lines are written
+     * again from the Order's and take over its reservation. Same number; its
+     * date follows the Order's delivery date. No movement: nothing has left yet.
+     *
+     * @param  object  $note  the stock_transaction row, locked by the caller and still CONFIRMED
+     */
+    public function rebuildDeliveryNote(object $note, User $by): void
+    {
+        $order = DB::table('stock_draft')->where('id', $note->draft_id)->first();
+        $lines = DB::table('stock_draft_line')->where('draft_id', $order->id)->orderBy('line_no')->get();
+        $before = $this->deliveryNoteLines((string) $note->id);
+
+        // A Confirmed note has no movements, trip or replacement lines; its serial links go with its lines.
+        DB::table('stock_transaction_line')->where('transaction_id', $note->id)->delete();
+
+        DB::table('stock_transaction')->where('id', $note->id)->update([
+            'reference_note' => $order->reference_note,
+            'document_date' => $order->delivery_date,
+            'updated_at' => now(),
+        ]);
+
+        $this->writeDeliveryNoteLines((string) $note->id, $lines);
+
+        Audit::record('stock_transaction', $note->id, 'UPDATE',
+            ['doc_no' => $note->doc_no, 'date' => $note->document_date, 'lines' => $before],
+            ['doc_no' => $note->doc_no, 'date' => $order->delivery_date, 'lines' => $this->deliveryNoteLines((string) $note->id), 'order' => $order->doc_no],
+            $by->id,
+        );
+    }
+
+    /**
+     * Writes a Delivery note's lines (and serials) from its Order's lines and
+     * moves each Order line's reservation onto the note's line.
+     *
+     * @param  \Illuminate\Support\Collection<int, \stdClass>  $lines  stock_draft_line rows
+     * @return int the number of lines written
+     */
+    private function writeDeliveryNoteLines(string $transactionId, $lines): int
+    {
         $lineIds = [];
         $lineNo = 0;
 
@@ -939,56 +999,53 @@ final class PostingService
         }
 
         $this->reservations->moveToDeliveryNote($lineIds);
-        $transaction = StockTransaction::withoutGlobalScopes()->findOrFail($transactionId);
 
-        Audit::record('stock_transaction', $transactionId, 'CREATE', null, [
-            'doc_no' => $transaction->doc_no,
-            'type' => $type->code,
-            'status' => 'CONFIRMED',
-            'lines' => $lineNo,
-        ], $by->id);
-
-        return $transaction;
+        return $lineNo;
     }
 
     /**
-     * A Delivery note leaves the warehouse: CONFIRMED -> DISPATCHED, with one
-     * of the drivers (Settings › Drivers; required). The note keeps a copy of
-     * the driver's details as they are now, so editing the driver later never
-     * changes it. Stock doesn't change: it stays reserved until delivered.
+     * What audit_log keeps of a Delivery note's lines.
      *
-     * @throws StockException with field driver_id when no (existing) driver is given
+     * @return list<array<string, mixed>>
      */
-    public function dispatchDelivery(StockTransaction $transaction, ?string $driverId, User $by): void
+    private function deliveryNoteLines(string $transactionId): array
     {
-        if (! Ids::valid($driverId)) {
-            throw new PostingRejected('deliveries.errors.driver_required', [], null, 'driver_id');
-        }
+        return DB::table('stock_transaction_line as l')
+            ->join('unit as u', 'u.id', '=', 'l.unit_id')
+            ->where('l.transaction_id', $transactionId)
+            ->orderBy('l.line_no')
+            ->get(['l.id', 'l.product_id', 'u.code as unit', 'l.qty_entered', 'l.expiry_date', 'l.batch_no'])
+            ->map(fn ($line) => [
+                'product_id' => $line->product_id,
+                'unit' => $line->unit,
+                'qty' => (float) $line->qty_entered,
+                'expiry' => $line->expiry_date,
+                ...($line->batch_no === null ? [] : ['batch' => $line->batch_no]),
+                'serials' => DB::table('stock_transaction_line_serial as ls')
+                    ->join('serial_number as s', 's.id', '=', 'ls.serial_id')
+                    ->where('ls.line_id', $line->id)
+                    ->orderBy('s.serial_no')
+                    ->pluck('s.serial_no')
+                    ->all(),
+            ])
+            ->all();
+    }
 
-        DB::transaction(function () use ($transaction, $driverId, $by) {
-            // The foreign key keeps it from being deleted once this note refers to it.
-            $driver = DB::table('driver')->where('id', $driverId)->first();
-
-            if ($driver === null) {
-                throw new PostingRejected('deliveries.errors.driver_not_found', [], null, 'driver_id');
-            }
-
-            $values = [
-                'driver_id' => $driver->id,
-                'driver_name' => $driver->name,
-                'driver_licence_no' => $driver->licence_no,
-                'driver_national_id' => $driver->national_id,
-                'driver_phone' => $driver->phone,
-                'truck_no' => $driver->truck_no,
-            ];
-
+    /**
+     * A Delivery note leaves the warehouse: CONFIRMED -> DISPATCHED. Only a
+     * status change (no driver, nothing else to fill in). Stock doesn't change:
+     * it stays reserved until delivered.
+     */
+    public function dispatchDelivery(StockTransaction $transaction, User $by): void
+    {
+        DB::transaction(function () use ($transaction, $by) {
             $header = $this->lockUndelivered($transaction, $by);
 
             if ($header->status !== 'CONFIRMED') {
                 throw $this->alreadyProcessed('deliveries.errors.already_dispatched', $header->dispatched_by, $header->dispatched_at, null);
             }
 
-            DB::table('stock_transaction')->where('id', $header->id)->update($values + [
+            DB::table('stock_transaction')->where('id', $header->id)->update([
                 'status' => 'DISPATCHED',
                 'dispatched_at' => now(),
                 'dispatched_by' => $by->id,
@@ -997,7 +1054,7 @@ final class PostingService
 
             Audit::record('stock_transaction', $header->id, 'DISPATCH',
                 ['doc_no' => $header->doc_no, 'status' => 'CONFIRMED'],
-                ['doc_no' => $header->doc_no, 'status' => 'DISPATCHED'] + array_filter($values),
+                ['doc_no' => $header->doc_no, 'status' => 'DISPATCHED'],
                 $by->id,
             );
         });

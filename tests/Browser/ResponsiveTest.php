@@ -229,25 +229,28 @@ class ResponsiveTest extends DuskTestCase
                     $this->assertLessThanOrEqual(1, $result['overflow'], "Login at $size ($language)");
                     $this->assertSame([], $result['culprits'], "Login at $size ($language)");
 
-                    // The photo loads (login-bg.webp, not a 404): beside the form on desktop (end side), above it
-                    // on a tablet, hidden on a phone; the form is fully on screen.
+                    // The Christmas video loads (login-bg-video.mp4, not a 404): beside the form on desktop (end
+                    // side), above it on a tablet, hidden on a phone; the form is fully on screen.
                     [$photo] = $browser->script(<<<'JS'
-                        const img = document.querySelector('.auth-photo');
-                        const photo = document.querySelector('.auth-panel').getBoundingClientRect();
-                        const box = img.getBoundingClientRect();
-                        // The whole photo at its own ratio (never cropped).
-                        const fit = photo.width === 0 ? 'hidden'
-                            : Math.abs(box.width / box.height - img.naturalWidth / img.naturalHeight) < 0.02 ? 'whole'
-                            : Math.abs(box.width - photo.width) <= 1 && Math.abs(box.height - photo.height) <= 1 ? 'fills' : 'other';
-                        const form = document.querySelector('main > div').getBoundingClientRect();
-                        const rtl = document.dir === 'rtl';
-                        const layout = photo.width === 0 ? 'hidden'
-                            : photo.bottom <= form.top ? 'above'
-                            : (rtl ? photo.right <= form.left : photo.left >= form.right) ? 'beside' : 'overlapping';
-                        return img.decode().then(
-                            () => ({ loaded: img.currentSrc.endsWith('/images/brand/login-bg.webp'), layout, fit, filter: getComputedStyle(img).filter, formInView: form.left >= 0 && form.right <= innerWidth }),
-                            () => ({ loaded: false, layout }),
-                        );
+                        const video = document.querySelector('.auth-photo');
+                        const ready = video.readyState >= 1 ? Promise.resolve() : new Promise((resolve, reject) => {
+                            video.addEventListener('loadedmetadata', resolve, { once: true });
+                            video.addEventListener('error', reject, { once: true });
+                        });
+                        return ready.then(() => {
+                            const photo = document.querySelector('.auth-panel').getBoundingClientRect();
+                            const box = video.getBoundingClientRect();
+                            // The whole video at its own ratio (never cropped).
+                            const fit = photo.width === 0 ? 'hidden'
+                                : Math.abs(box.width / box.height - video.videoWidth / video.videoHeight) < 0.02 ? 'whole'
+                                : Math.abs(box.width - photo.width) <= 1 && Math.abs(box.height - photo.height) <= 1 ? 'fills' : 'other';
+                            const form = document.querySelector('main > div').getBoundingClientRect();
+                            const rtl = document.dir === 'rtl';
+                            const layout = photo.width === 0 ? 'hidden'
+                                : photo.bottom <= form.top ? 'above'
+                                : (rtl ? photo.right <= form.left : photo.left >= form.right) ? 'beside' : 'overlapping';
+                            return { loaded: video.currentSrc.endsWith('/images/brand/login-bg-video.mp4'), layout, fit, filter: getComputedStyle(video).filter, formInView: form.left >= 0 && form.right <= innerWidth };
+                        }, () => ({ loaded: false }));
                     JS);
                     [$layout, $fit] = ['phone' => ['hidden', 'hidden'], 'tablet' => ['above', 'whole'], 'desktop' => ['beside', 'whole']][$size];
                     $this->assertEquals(['loaded' => true, 'layout' => $layout, 'fit' => $fit, 'filter' => 'none', 'formInView' => true], $photo, "Login photo at $size ($language)");

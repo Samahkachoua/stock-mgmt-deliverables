@@ -31,12 +31,15 @@ final class Reports
         DraftReceiptLinesReport::class,
         ReceiptLinesReport::class,
         OpeningBalanceLinesReport::class,
+        // Trips and drivers.
+        TripCostReport::class,
+        NotesWithoutTripReport::class,
         AuditLogReport::class,
         LoginHistoryReport::class,
     ];
 
     /** Sections of the Reports page, in order (Report::group(), reports.groups.*). */
-    public const GROUPS = ['stock', 'exceptions', 'operations', 'security'];
+    public const GROUPS = ['stock', 'exceptions', 'operations', 'trips', 'security'];
 
     /**
      * The listed reports by section, in GROUPS order; a section with nothing

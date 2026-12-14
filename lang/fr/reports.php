@@ -9,6 +9,7 @@ return [
         'exceptions' => 'Pertes et écarts',
         'operations' => 'Détail des opérations',
         'security' => 'Activité et sécurité',
+        'trips' => 'Tournées et chauffeurs',
     ],
     'lines' => '{0} :count ligne|{1} :count ligne|[2,*] :count lignes',
 
@@ -29,6 +30,8 @@ return [
         'choose_item' => 'Choisir un article…',
         'from' => 'Date de début',
         'to' => 'Date de fin',
+        'delivery_from' => 'Date de livraison du',
+        'delivery_to' => 'Date de livraison au',
         'status' => 'Statut',
         'reason' => 'Motif',
         'all_reasons' => 'Tous les motifs',
@@ -78,10 +81,14 @@ return [
         'delivery_note' => 'Bon de livraison',
         'draft_receipt' => 'Brouillon de réception',
         'receipt' => 'Réception',
-        'driver' => 'Chauffeur',
-        'truck' => 'Camion',
         'delivered_at' => 'Livré le',
         'delivery_date' => 'Date de livraison',
+        'month' => 'Mois',
+        'trips' => 'Tournées',
+        'delivery_notes' => 'Bons de livraison',
+        'transfers' => 'Transferts',
+        'total_cost' => 'Coût total',
+        'days_without_trip' => 'Jours depuis la date de livraison',
     ],
 
     'expiry_badge' => [
@@ -191,7 +198,7 @@ return [
 
     'delivery_note_lines' => [
         'title' => 'Détail des bons de livraison',
-        'description' => 'Chaque article livré : commandé, livré et chauffeur.',
+        'description' => 'Chaque article livré : commandé et livré.',
     ],
 
     'draft_receipt_lines' => [
@@ -212,6 +219,26 @@ return [
     'delivery_differences' => [
         'title' => 'Écarts de livraison',
         'description' => 'Livré moins que commandé, ou un autre article, et pourquoi.',
+    ],
+
+    'trip_cost' => [
+        'title' => 'Coût des tournées par chauffeur',
+        'description' => 'Le coût des tournées de chaque chauffeur par mois, ce qui est payé et ce qui reste dû.',
+        'search' => 'Chauffeur ou camion',
+        'total' => 'Total',
+    ],
+
+    'notes_without_trip' => [
+        'title' => 'Pas encore sur une tournée',
+        'description' => 'Bons de livraison et transferts partis (expédiés, livrés ou reçus) mais sur aucune tournée : ni chauffeur ni coût enregistré.',
+        'type' => 'Type',
+        'all_types' => 'Bons de livraison et transferts',
+        'delivery_note' => 'Bon de livraison',
+        'transfer' => 'Transfert',
+        'status_dispatched' => 'Expédié / En transit',
+        'status_done' => 'Livré / Terminé',
+        'destination' => 'Vers',
+        'done_at' => 'Livré / reçu le',
     ],
 
     'audit_log' => [
@@ -296,6 +323,7 @@ return [
             'split_from' => 'Scindé de',
             'split_into' => 'Scindé en',
             'storage_status' => 'Statut de stockage',
+            'storage_statuses' => 'Statuts de stockage',
             'to_warehouse_id' => 'Vers l’entrepôt',
             'truck_no' => 'Numéro du camion',
             'warehouse_id' => 'Entrepôt',
@@ -308,8 +336,10 @@ return [
         'no_changes' => 'Aucune valeur de champ n’a été enregistrée pour cette action.',
         'entities' => [
             'stock_draft' => 'Commande ou brouillon de réception',
+            'customer_storage_email' => 'E-mail de stockage',
             'customer_branch' => 'Agence',
             'driver' => 'Chauffeur',
+            'trip' => 'Tournée',
             'stock_transaction' => 'Opération de stock',
             'product' => 'Article',
             'app_user' => 'Utilisateur',
@@ -333,6 +363,8 @@ return [
             'RECEIVE' => 'Reçu',
             'IMPORT' => 'Importé',
             'CANCEL' => 'Annulé',
+            'PAID' => 'Marquée payée',
+            'UNPAID' => 'Marquée non payée',
         ],
     ],
 

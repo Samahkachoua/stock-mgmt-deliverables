@@ -29,15 +29,14 @@ beforeEach(function () {
 });
 
 /**
- * An order of 20 Box + 5 Piece of beans, confirmed and dispatched (driver
- * Karim, +961 3 123 456, truck TR-77): its Delivery note and line ids.
+ * An order of 20 Box + 5 Piece of beans, confirmed and dispatched: its Delivery note and line ids.
  *
  * @return array{0: StockTransaction, 1: string, 2: string}
  */
 function dispatchedOrder(Stock $stock): array
 {
     $note = $stock->confirmOrder([$stock->line('BEANS', 20, 'BOX'), $stock->line('BEANS', 5)]);
-    app(PostingService::class)->dispatchDelivery($note, driver()->id, $stock->user);
+    app(PostingService::class)->dispatchDelivery($note, $stock->user);
     [$boxes, $pieces] = DB::table('stock_transaction_line')->where('transaction_id', $note->id)->orderBy('line_no')->pluck('id')->all();
 
     return [$note, (string) $boxes, (string) $pieces];
@@ -59,7 +58,7 @@ it('emails the branch manager once the delivery is confirmed, with what was deli
     $html = $mail->render();
 
     expect($mail->envelope()->subject)->toBe(__('deliveries.mail.subject', ['order' => $order, 'reference' => $note->doc_no, 'branch' => 'Harbour', 'customer' => 'Acme Foods']))
-        ->and($html)->toContain($note->doc_no, $order, 'Harbour', 'Acme Foods', 'Beirut Main', 'Karim', '+961 3 123 456', 'TR-77')
+        ->and($html)->toContain($note->doc_no, $order, 'Harbour', 'Acme Foods', 'Beirut Main')
         // Ordered 20 Box, delivered 18, and why less.
         ->toContain('Canned Beans', '20 Box', '18 Box', e(__('deliveries.reasons.DAMAGED')), '5 Piece');
 });

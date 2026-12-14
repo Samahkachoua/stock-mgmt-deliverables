@@ -119,7 +119,7 @@
             <tfoot>
                 <tr class="h-row bg-surface">
                     <th scope="row" colspan="2" class="ps-edge text-start font-normal text-muted">{{ __('transactions.details.summary_total') }}</th>
-                    <td colspan="{{ ($expiries ? 1 : 0) + ($mode === 'count' ? 4 : 3) }}" class="pe-edge text-end font-semibold text-fg">
+                    <td colspan="{{ ($expiries ? 1 : 0) + ($mode === 'count' ? 4 : 4) }}" class="pe-edge text-end font-semibold text-fg">
                         {{ Format::itemsTotal(count($lines), $total, array_column($lines, 'base_unit')) }}
                     </td>
                 </tr>

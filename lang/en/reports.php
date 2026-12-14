@@ -9,6 +9,7 @@ return [
         'exceptions' => 'Losses and differences',
         'operations' => 'Operation details',
         'security' => 'Activity and security',
+        'trips' => 'Trips and drivers',
     ],
     'lines' => '{0} :count lines|{1} :count line|[2,*] :count lines',
 
@@ -29,6 +30,8 @@ return [
         'choose_item' => 'Choose an item…',
         'from' => 'Date from',
         'to' => 'Date to',
+        'delivery_from' => 'Delivery date from',
+        'delivery_to' => 'Delivery date to',
         'status' => 'Status',
         'reason' => 'Reason',
         'all_reasons' => 'All reasons',
@@ -78,10 +81,14 @@ return [
         'delivery_note' => 'Delivery note',
         'draft_receipt' => 'Draft receipt',
         'receipt' => 'Receipt',
-        'driver' => 'Driver',
-        'truck' => 'Truck',
         'delivered_at' => 'Delivered on',
         'delivery_date' => 'Delivery date',
+        'month' => 'Month',
+        'trips' => 'Trips',
+        'delivery_notes' => 'Delivery notes',
+        'transfers' => 'Transfers',
+        'total_cost' => 'Total cost',
+        'days_without_trip' => 'Days since delivery date',
     ],
 
     'expiry_badge' => [
@@ -191,7 +198,7 @@ return [
 
     'delivery_note_lines' => [
         'title' => 'Delivery note details',
-        'description' => 'Every item delivered: ordered, delivered and driver.',
+        'description' => 'Every item delivered: ordered and delivered.',
     ],
 
     'draft_receipt_lines' => [
@@ -212,6 +219,26 @@ return [
     'delivery_differences' => [
         'title' => 'Delivery discrepancies',
         'description' => 'Delivered less than ordered, or another item, and why.',
+    ],
+
+    'trip_cost' => [
+        'title' => 'Trip cost by driver',
+        'description' => 'What each driver’s trips cost per month, what is paid and what we still owe.',
+        'search' => 'Driver or truck',
+        'total' => 'Total',
+    ],
+
+    'notes_without_trip' => [
+        'title' => 'Not on a trip yet',
+        'description' => 'Delivery notes and transfers that left (dispatched, delivered or received) but are on no trip: no driver or cost recorded.',
+        'type' => 'Type',
+        'all_types' => 'Delivery notes and transfers',
+        'delivery_note' => 'Delivery note',
+        'transfer' => 'Transfer',
+        'status_dispatched' => 'Dispatched / In transit',
+        'status_done' => 'Delivered / Completed',
+        'destination' => 'To',
+        'done_at' => 'Delivered / received on',
     ],
 
     'audit_log' => [
@@ -296,6 +323,7 @@ return [
             'split_from' => 'Split from',
             'split_into' => 'Split into',
             'storage_status' => 'Storage status',
+            'storage_statuses' => 'Storage statuses',
             'to_warehouse_id' => 'To warehouse',
             'truck_no' => 'Truck number',
             'warehouse_id' => 'Warehouse',
@@ -308,8 +336,10 @@ return [
         'no_changes' => 'No field values were recorded for this action.',
         'entities' => [
             'stock_draft' => 'Order or draft receipt',
+            'customer_storage_email' => 'Storage email',
             'customer_branch' => 'Branch',
             'driver' => 'Driver',
+            'trip' => 'Trip',
             'stock_transaction' => 'Stock operation',
             'product' => 'Item',
             'app_user' => 'User',
@@ -333,6 +363,8 @@ return [
             'RECEIVE' => 'Received',
             'IMPORT' => 'Imported',
             'CANCEL' => 'Cancelled',
+            'PAID' => 'Marked paid',
+            'UNPAID' => 'Marked not paid',
         ],
     ],
 

@@ -320,5 +320,7 @@ return [
         'cancelled' => 'Cancelled by :name',
         'edited' => 'Changed by :name',
         'confirmed' => 'Confirmed by :name, stock has been updated',
+        'trip_paid' => 'Marked as paid by :name',
+        'trip_unpaid' => 'Marked as not paid by :name',
     ],
 ];

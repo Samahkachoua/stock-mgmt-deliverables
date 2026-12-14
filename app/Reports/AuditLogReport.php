@@ -24,13 +24,13 @@ use Illuminate\Support\Facades\Lang;
 final class AuditLogReport extends Report
 {
     /** audit_log.entity values with a name in reports.audit_log.entities. */
-    public const ENTITIES = ['stock_transaction', 'stock_draft', 'product', 'app_user', 'role', 'unit', 'warehouse', 'customer', 'customer_branch', 'driver', 'import_job'];
+    public const ENTITIES = ['stock_transaction', 'stock_draft', 'product', 'app_user', 'role', 'unit', 'warehouse', 'customer', 'customer_branch', 'customer_storage_email', 'driver', 'trip', 'import_job'];
 
-    public const ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'POST', 'SUBMIT', 'APPROVE', 'REJECT', 'CONFIRM', 'DISPATCH', 'RECEIVE', 'DELIVER', 'CANCEL', 'IMPORT'];
+    public const ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'POST', 'SUBMIT', 'APPROVE', 'REJECT', 'CONFIRM', 'DISPATCH', 'RECEIVE', 'DELIVER', 'CANCEL', 'IMPORT', 'PAID', 'UNPAID'];
 
     /** Badge tone of each action (config ui.badges); others are 'draft'. */
     private const TONES = [
-        'POST' => 'completed', 'APPROVE' => 'completed', 'CONFIRM' => 'completed', 'RECEIVE' => 'completed', 'DELIVER' => 'completed', 'IMPORT' => 'completed',
+        'POST' => 'completed', 'APPROVE' => 'completed', 'CONFIRM' => 'completed', 'RECEIVE' => 'completed', 'DELIVER' => 'completed', 'IMPORT' => 'completed', 'PAID' => 'completed',
         'SUBMIT' => 'pending',
         'DISPATCH' => 'transit',
         'REJECT' => 'rejected', 'DELETE' => 'rejected',
@@ -301,6 +301,7 @@ final class AuditLogReport extends Report
             $key === 'type' && is_string($value) && isset($types[$value]) => __('types.'.$types[$value]->token()),
             $key === 'priority' && is_string($value) => DraftTypes::priorityLabel($value),
             $key === 'storage_status' && is_string($value) => StorageStatuses::name($value) ?? $value,
+            $key === 'storage_statuses' && is_array($value) => implode(', ', array_map(fn (mixed $code) => StorageStatuses::name((string) $code) ?? (string) $code, $value)),
             isset(self::REFERENCES[$key]) && is_scalar($value) => $this->referenced($key, (string) $value),
             is_scalar($value) => (string) $value,
             default => (string) json_encode($value, JSON_UNESCAPED_UNICODE),

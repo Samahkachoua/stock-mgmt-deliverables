@@ -33,13 +33,20 @@ const LIST_VIEWS = ['stock.in.view', 'stock.out.view', 'stock.transfer.view', 's
 /** Every role that sees the Stock page also sees Stock by expiry (its lots) and opens an item's stock. */
 const STOCK_PAGES = ['stock.view', 'stock.item.view', 'report.stock_by_expiry.view'];
 
+/** The trip reports: every role that sees reports, and the roles that work on trips. */
+const TRIP_REPORTS = ['report.trip_cost.view', 'report.notes_without_trip.view'];
+
 /** One permission per report (Stock on hand is stock.view, the audit log audit.view). */
 const REPORT_VIEWS = [
     'report.stock_card.view', 'report.backdated_stock.view', 'report.expiry.view', 'report.dormant_stock.view', 'report.damage.view',
     'report.adjustments.view', 'report.transfers_in_transit.view', 'report.transfer_shortages.view',
     'report.delivery_differences.view', 'report.order_lines.view', 'report.delivery_note_lines.view',
     'report.draft_receipt_lines.view', 'report.receipt_lines.view', 'report.opening_balance_lines.view',
+    ...TRIP_REPORTS,
 ];
+
+/** Drivers (Settings › Drivers) and trips (Outbound › Trips): whoever manages master data. */
+const DRIVERS_AND_TRIPS = ['driver.view', 'driver.create', 'driver.edit', 'driver.delete', 'trip.view', 'trip.create', 'trip.edit'];
 
 it('grants the default permissions to each role', function (string $role, array $expected) {
     expect(permissionCodesForRole($role))->toEqualCanonicalizing($expected);
@@ -51,13 +58,14 @@ it('grants the default permissions to each role', function (string $role, array 
         'product.manage', 'product.import', 'stock.in.cancel', 'stock.out.cancel', 'stock.opening.cancel',
         'draft.in.create', 'draft.in.confirm', 'draft.out.create', 'draft.out.confirm',
         'draft.in.view', 'draft.out.view', 'draft.in.cancel', 'draft.out.cancel', 'draft.out.activity', ...LIST_VIEWS,
+        ...DRIVERS_AND_TRIPS,
     ]],
     'OPERATOR' => ['OPERATOR', [
         'stock.in.create', 'stock.out.create', 'stock.damage.create', 'stock.adjustment.create',
         'stock.transfer.dispatch', 'stock.transfer.receive', ...STOCK_PAGES,
         'draft.in.create', 'draft.out.create', 'draft.in.view', 'draft.out.view', 'draft.in.cancel', 'draft.out.cancel', 'draft.out.activity', ...LIST_VIEWS,
     ]],
-    'DATA_ENTRY' => ['DATA_ENTRY', ['product.manage', 'product.import', 'masterdata.manage', ...STOCK_PAGES, ...LIST_VIEWS]],
-    'AUDITOR' => ['AUDITOR', [...STOCK_PAGES, ...REPORT_VIEWS, 'audit.view', 'stock.in.cancel', 'stock.out.cancel', 'stock.opening.cancel', ...LIST_VIEWS]],
+    'DATA_ENTRY' => ['DATA_ENTRY', ['product.manage', 'product.import', 'masterdata.manage', ...STOCK_PAGES, ...LIST_VIEWS, ...DRIVERS_AND_TRIPS, ...TRIP_REPORTS]],
+    'AUDITOR' => ['AUDITOR', [...STOCK_PAGES, ...REPORT_VIEWS, 'audit.view', 'report.login_history.view', 'stock.in.cancel', 'stock.out.cancel', 'stock.opening.cancel', ...LIST_VIEWS]],
     'CUSTOMER' => ['CUSTOMER', [...STOCK_PAGES, 'draft.in.create', 'draft.out.create', 'draft.in.view', 'draft.out.view', 'draft.in.cancel', 'draft.out.cancel', 'draft.out.activity', ...LIST_VIEWS]],
 ]);

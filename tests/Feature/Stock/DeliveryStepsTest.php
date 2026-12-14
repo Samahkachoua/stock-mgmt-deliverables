@@ -35,7 +35,7 @@ use Tests\Support\Stock;
 
 /*
  * Orders reserve their stock; confirming one makes a Delivery note that keeps
- * it reserved (Confirmed), it is dispatched (driver, phone, truck) and then
+ * it reserved (Confirmed), it is dispatched (only a status change) and then
  * delivered: only what was delivered leaves stock, the rest is available again.
  * Everything else that takes stock sees only what is not reserved.
  */
@@ -61,7 +61,7 @@ function availableBeans(Stock $stock, ?string $ownDraftId = null): float
 function deliver(StockTransaction $note, array $lines): void
 {
     if ($note->fresh()->status === 'CONFIRMED') {
-        app(PostingService::class)->dispatchDelivery($note, driver()->id, test()->stock->user);
+        app(PostingService::class)->dispatchDelivery($note, test()->stock->user);
     }
 
     app(PostingService::class)->deliver($note, $lines, test()->stock->user);
@@ -199,47 +199,21 @@ it('confirms an order into a delivery note that holds the stock without moving i
         ->and(DB::table('stock_reservation')->whereIn('line_id', array_keys(noteLines($note)))->sum('qty_base'))->toEqual(240);
 });
 
-it('dispatches with a driver, keeping a copy of their details, changing no stock', function () {
+it('dispatches as a status change only, with no driver, changing no stock', function () {
     $note = $this->stock->confirmOrder([$this->stock->line('BEANS', 2, 'BOX')]);
-    $driver = driver(['name' => 'Nour', 'phone' => '+961 70 123 456', 'truck_no' => 'B 123456']);
 
-    app(PostingService::class)->dispatchDelivery($note, $driver->id, $this->stock->user);
-
-    // Editing the driver later doesn't change the note.
-    $driver->update(['phone' => '+961 71 000 000', 'truck_no' => 'NEW-1']);
+    app(PostingService::class)->dispatchDelivery($note, $this->stock->user);
 
     $header = DB::table('stock_transaction')->where('id', $note->id)->first();
     expect($header->status)->toBe('DISPATCHED')
-        ->and($header->driver_id)->toBe($driver->id)
-        ->and($header->driver_name)->toBe('Nour')
-        ->and($header->driver_phone)->toBe('+961 70 123 456')
-        ->and($header->truck_no)->toBe('B 123456')
-        ->and($header->driver_licence_no)->toBe($driver->licence_no)
-        ->and($header->driver_national_id)->toBe($driver->national_id)
+        ->and(property_exists($header, 'driver_id'))->toBeFalse()
+        ->and($header->dispatched_at)->not->toBeNull()
         ->and($header->dispatched_by)->toBe($this->stock->user->id)
         ->and($this->stock->reserved('BEANS'))->toBe(24.0)
         ->and($this->stock->balance('BEANS'))->toBe(480.0);
 
-    expect(fn () => app(PostingService::class)->dispatchDelivery($note, driver()->id, $this->stock->user))
+    expect(fn () => app(PostingService::class)->dispatchDelivery($note, $this->stock->user))
         ->toThrow(AlreadyProcessed::class);
-});
-
-it('needs a driver to dispatch', function (?string $driverId) {
-    $note = $this->stock->confirmOrder([$this->stock->line('BEANS', 2, 'BOX')]);
-
-    expect(fn () => app(PostingService::class)->dispatchDelivery($note, $driverId, $this->stock->user))
-        ->toThrow(PostingRejected::class, __('deliveries.errors.driver_required'));
-
-    expect(DB::table('stock_transaction')->where('id', $note->id)->value('status'))->toBe('CONFIRMED');
-})->with(['none' => [null], 'empty' => [''], 'not an id' => ['abc']]);
-
-it('refuses a driver that no longer exists', function () {
-    $note = $this->stock->confirmOrder([$this->stock->line('BEANS', 2, 'BOX')]);
-    $driver = driver();
-    $driver->delete();
-
-    expect(fn () => app(PostingService::class)->dispatchDelivery($note, $driver->id, $this->stock->user))
-        ->toThrow(PostingRejected::class, __('deliveries.errors.driver_not_found'));
 });
 
 it('delivers in full: the stock leaves and nothing stays reserved', function () {
@@ -368,16 +342,9 @@ it('takes a delivery note through its steps on the details page', function () {
         ->assertDontSee('transactions.deliver-note', false)
         ->assertSee(__('deliveries.deliver.reserved_notice'));
 
-    $driver = driver(['name' => 'Nour', 'truck_no' => 'B 123456']);
-
+    // One click: no dialog, nothing to fill in.
     Livewire::actingAs($this->stock->user)->test(DispatchDelivery::class, ['transactionId' => $note->id])
-        ->call('show')
-        ->assertSee('Nour · B 123456')
-        ->call('dispatchNote')
-        ->assertHasErrors('driverId')
-        ->set('driverId', $driver->id)
-        ->assertSee($driver->licence_no)
-        ->assertSee($driver->national_id)
+        ->assertSee(__('deliveries.dispatch.button'))
         ->call('dispatchNote')
         ->assertRedirect(route('delivery-note.show', $note->doc_no));
 
@@ -385,8 +352,7 @@ it('takes a delivery note through its steps on the details page', function () {
 
     $this->get(route('delivery-note.show', $note->doc_no))
         ->assertSee(__('transactions.status.dispatched'))
-        ->assertSee('Nour')
-        ->assertSee('B 123456')
+        ->assertSee(__('deliveries.details.dispatched_on'))
         ->assertDontSee('transactions.dispatch-delivery', false);
 
     [$line] = array_keys(noteLines($note));
@@ -518,7 +484,7 @@ it('refuses to confirm the delivery of a note that has not been dispatched', fun
         ->and($this->stock->balance('BEANS'))->toBe(480.0);
 
     // Dispatched: now it can be delivered.
-    app(PostingService::class)->dispatchDelivery($note, driver()->id, $this->stock->user);
+    app(PostingService::class)->dispatchDelivery($note, $this->stock->user);
     app(PostingService::class)->deliver($note, Stock::deliveredInFull($note), $this->stock->user);
 
     expect($note->fresh()->status)->toBe('POSTED')

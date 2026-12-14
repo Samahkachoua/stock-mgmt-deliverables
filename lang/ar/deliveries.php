@@ -11,14 +11,16 @@ return [
 
     'dispatch' => [
         'button' => 'شحن',
-        'title' => 'شحن إذن التسليم :reference؟',
-        'hint' => 'اختر السائق الذي سينقله. تُحفظ بياناته في إذن التسليم.',
-        'driver' => 'السائق',
-        'choose_driver' => 'اختر سائقًا',
-        'no_drivers' => 'لا يوجد سائقون بعد.',
-        'add_driver' => 'أضف سائقًا من الإعدادات › السائقون',
-        'confirm' => 'شحن',
-        'keep' => 'ليس الآن',
+        'busy' => 'جارٍ الشحن…',
+    ],
+
+    // A Confirmed (not dispatched) note changed through its Order's form (stock.out.edit).
+    'edit' => [
+        'button' => 'تعديل',
+        'title' => 'تعديل إذن التسليم :reference',
+        'notice' => 'الحفظ يعدّل إذن التسليم :note والطلب :order معًا. يبقى المخزون محجوزًا، وتصل النسخة المعدّلة إلى عناوين التخزين لدى العميل.',
+        'save' => 'حفظ التغييرات',
+        'saved' => 'تم تحديث إذن التسليم :reference',
     ],
 
     'deliver' => [
@@ -46,20 +48,16 @@ return [
     ],
 
     'details' => [
+        'delivery_date' => 'تاريخ التسليم',
         'dispatched_on' => 'تاريخ الشحن',
-        'delivered_on' => 'تاريخ التسليم',
-        'driver' => 'السائق',
-        'driver_phone' => 'هاتف السائق',
-        'truck' => 'الشاحنة',
-        'licence_no' => 'رقم رخصة القيادة',
-        'national_id' => 'رقم هوية السائق',
+        'delivered_on' => 'تاريخ التسليم الفعلي',
         'short' => 'نقص: :qty، :reason',
         'instead_of' => 'سُلِّم بدلًا من :item',
     ],
 
     'differences' => [
         'columns' => [
-            'delivered_on' => 'تاريخ التسليم',
+            'delivered_on' => 'تاريخ التسليم الفعلي',
             'order' => 'الطلب',
             'ordered' => 'المطلوب',
             'delivered' => 'المسلَّم',
@@ -81,8 +79,6 @@ return [
         'warehouse' => 'من المستودع',
         'delivered_on' => 'تاريخ التسليم',
         'confirmed_by' => 'أكّده',
-        'driver' => 'السائق',
-        'truck' => 'الشاحنة',
         'note' => 'ملاحظة مرجعية',
         'item' => 'الصنف',
         'ordered' => 'المطلوب',
@@ -91,10 +87,17 @@ return [
         'why' => 'تصلك هذه الرسالة بصفتك مدير فرع :branch لدى :customer.',
     ],
 
+    // Order confirmed: the Delivery note PDF to each storage email (StorageGroupEmail).
+    'storage_mail' => [
+        'body' => 'مرفق إشعار التسليم لاتخاذ الإجراء اللازم.',
+        'why' => 'تصلك هذه الرسالة بصفتك جهة الاتصال لـ :storages لدى :customer.',
+        'updated_subject' => 'مُحدَّث: :title',
+        'updated_body' => 'تم تعديل إذن التسليم هذا. مرفق إشعار التسليم المحدَّث، وهو يحلّ محلّ الإشعار المرسَل سابقًا.',
+    ],
+
     'errors' => [
+        'cannot_edit' => 'ليست لديك صلاحية تعديل إذن التسليم هذا.',
         'already_dispatched' => 'تم شحن إذن التسليم هذا من قبل :name في :time.',
-        'driver_required' => 'اختر السائق.',
-        'driver_not_found' => 'تم حذف هذا السائق. اختر سائقًا آخر.',
         'not_dispatched' => 'اشحن إذن التسليم هذا قبل تأكيد التسليم.',
         'already_delivered' => 'تم تسليم إذن التسليم هذا من قبل: أكّده :name في :time.',
         'cancelled' => 'تم إلغاء إذن التسليم هذا.',

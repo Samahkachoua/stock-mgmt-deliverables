@@ -9,5 +9,5 @@
 >
     <x-print-summary :rows="\App\Support\Drafts\DraftDocuments::summary($kind, $draft, print: true)" :reference="$draft['reference']" />
 
-    <x-print-lines-table :lines="$draft['lines']" />
+    <x-print-lines-table :lines="$draft['lines']" :expiry="$kind->printsExpiry()" />
 </x-layouts.print>

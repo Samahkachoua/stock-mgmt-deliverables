@@ -89,6 +89,8 @@ return [
         ['label' => 'nav.sections.outbound', 'items' => [
             ['route' => 'orders', 'permission' => 'drafts.out.open', 'label' => 'drafts.types.order.title', 'icon' => 'content_paste_go', 'type' => 'delivery'],
             ['route' => 'delivery-note', 'permission' => 'documents.delivery-note', 'label' => 'transactions.types.delivery_note.title', 'icon' => 'outbox', 'type' => 'delivery'],
+            // Truck runs carrying Delivery notes (driver, cost, paid or not).
+            ['route' => 'trips', 'permission' => 'trip.view', 'label' => 'trips.title', 'icon' => 'local_shipping', 'type' => null],
         ]],
         ['label' => 'nav.sections.inventory', 'items' => [
             ['route' => 'stock', 'permission' => 'stock.view', 'label' => 'nav.stock', 'icon' => 'inventory_2', 'type' => null],
@@ -130,6 +132,7 @@ return [
         ['route' => 'settings.warehouses', 'permission' => 'masterdata.manage', 'label' => 'settings.tabs.warehouses', 'icon' => 'warehouse'],
         ['route' => 'settings.customers', 'permission' => 'masterdata.manage', 'label' => 'settings.tabs.customers', 'icon' => 'groups'],
         ['route' => 'settings.branches', 'permission' => 'masterdata.manage', 'label' => 'settings.tabs.branches', 'icon' => 'apartment'],
+        ['route' => 'settings.storage-emails', 'permission' => 'masterdata.manage', 'label' => 'settings.tabs.storage_emails', 'icon' => 'thermostat'],
         ['route' => 'settings.units', 'permission' => 'masterdata.manage', 'label' => 'settings.tabs.units', 'icon' => 'straighten'],
         ['route' => 'settings.drivers', 'permission' => 'driver.view', 'label' => 'settings.tabs.drivers', 'icon' => 'local_shipping'],
         ['route' => 'settings.approval-limits', 'permission' => 'admin.settings.manage', 'label' => 'settings.tabs.approval_limits', 'icon' => 'verified_user'],

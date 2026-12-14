@@ -24,6 +24,19 @@ final class Format
     }
 
     /**
+     * An amount of money with two decimals ("1,200.00"; a trip's cost). No
+     * currency: the company works in one.
+     */
+    public static function amount(float|int|string|null $value): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        return (string) Number::format((float) $value, precision: 2, locale: self::numberLocale());
+    }
+
+    /**
      * Arabic keeps Western digits (what people type into the quantity fields and
      * what dates use) with Arabic separators, so a screen never mixes 12 and ١٢.
      */

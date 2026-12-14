@@ -264,9 +264,7 @@ class Availability
             ->where('s.status', 'IN_STOCK')
             ->when(! $withReserved, fn ($query) => $query->whereNotExists(fn ($query) => $query->from('stock_reservation as r')
                 ->whereColumn('r.serial_id', 's.id')
-                ->when($ownDraftId !== null, fn ($query) => $query->where(fn ($query) => $query
-                    ->whereNull('r.draft_line_id')
-                    ->orWhereNotIn('r.draft_line_id', DB::table('stock_draft_line')->where('draft_id', $ownDraftId)->select('id'))))))
+                ->when($ownDraftId !== null, fn ($query) => $query->whereNotIn('r.id', Reservations::heldByOrder((string) $ownDraftId)))))
             ->orderBy('s.serial_no')
             ->pluck('s.serial_no')
             ->all();

@@ -65,6 +65,24 @@ final class Reservations
     }
 
     /**
+     * stock_reservation ids an Order holds as its own: on its lines, and on
+     * the lines of its Delivery note while that is still Confirmed (editing a
+     * confirmed note through its Order: that stock is the Order's to use again).
+     */
+    public static function heldByOrder(string $draftId): Builder
+    {
+        return DB::table('stock_reservation')
+            ->select('id')
+            ->where(fn ($query) => $query
+                ->whereIn('draft_line_id', DB::table('stock_draft_line')->where('draft_id', $draftId)->select('id'))
+                ->orWhereIn('line_id', DB::table('stock_transaction_line as tl')
+                    ->join('stock_transaction as t', 't.id', '=', 'tl.transaction_id')
+                    ->where('t.draft_id', $draftId)
+                    ->where('t.status', 'CONFIRMED')
+                    ->select('tl.id')));
+    }
+
+    /**
      * Confirming an Order: its reservations now belong to the Delivery note's
      * lines. Nothing is released, so nobody can take the stock in between.
      *

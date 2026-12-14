@@ -7,6 +7,13 @@
     $ok = 'border-control focus:border-brand focus:ring-brand/20';
     $bad = 'border-danger focus:ring-danger/20';
     $header = $check['header'];
+    // Changing a Confirmed Delivery note through its Order: who and where stay as they are.
+    $editingNote = $noteUi !== null;
+    $backUrl = match (true) {
+        $editingNote => $noteUi->route('show', $noteReference),
+        $reference === '' => $kind->route(),
+        default => $kind->route('show', $reference),
+    };
 @endphp
 
 <x-leave-guard class="flex flex-col gap-section">
@@ -14,11 +21,15 @@
         :type="$kind"
         :title="$title"
         :subtitle="$kind->label('form_subtitle')"
-        :back="$reference === '' ? $kind->route() : $kind->route('show', $reference)"
-        :back-label="$reference === '' ? $kind->label('title') : $reference"
-        :crumbs="$reference === '' ? null : [[$kind->label('title'), $kind->route()], [$reference, $kind->route('show', $reference)]]"
+        :back="$backUrl"
+        :back-label="$editingNote ? $noteReference : ($reference === '' ? $kind->label('title') : $reference)"
+        :crumbs="match (true) {
+            $editingNote => [[$noteUi->label('title'), $noteUi->route()], [$noteReference, $backUrl]],
+            $reference === '' => null,
+            default => [[$kind->label('title'), $kind->route()], [$reference, $kind->route('show', $reference)]],
+        }"
         :crumb="$reference === '' ? null : __('drafts.actions.edit')"
-        :create="$reference !== '' && Gate::allows($kind->createPermission()) ? [$kind->label('new'), $kind->route('create')] : null"
+        :create="$reference !== '' && ! $editingNote && Gate::allows($kind->createPermission()) ? [$kind->label('new'), $kind->route('create')] : null"
     />
 
     <form wire:submit="save" class="flex flex-col gap-section" novalidate>
@@ -40,7 +51,7 @@
                             wire:change="chooseCustomer($event.target.value)"
                             required
                             @if (! $customerUser) autofocus @endif
-                            @disabled($customerUser)
+                            @disabled($customerUser || $editingNote)
                             class="{{ $control }} {{ isset($header['customer']) ? $bad : $ok }} appearance-none pe-10"
                         >
                             <option value="" disabled @selected($customerId === '')>{{ __('transactions.form.choose_customer_option') }}</option>
@@ -79,7 +90,7 @@
                             <select
                                 id="field-branch"
                                 wire:model.live="branchId"
-                                @disabled($locked)
+                                @disabled($locked || $editingNote)
                                 @isset($header['branch']) aria-invalid="true" aria-describedby="field-branch-error" @endisset
                                 class="{{ $control }} {{ isset($header['branch']) ? $bad : $ok }} appearance-none pe-10"
                             >
@@ -117,7 +128,7 @@
                                 id="field-warehouse"
                                 wire:key="warehouse-{{ $warehouseVersion }}"
                                 wire:change="chooseWarehouse($event.target.value)"
-                                @disabled($locked)
+                                @disabled($locked || $editingNote)
                                 @isset($header['warehouse']) aria-invalid="true" aria-describedby="field-warehouse-error" @endisset
                                 class="{{ $control }} {{ isset($header['warehouse']) ? $bad : $ok }} appearance-none pe-10"
                             >
@@ -465,10 +476,12 @@
             </fieldset>
         </section>
 
-        {{-- A draft never changes stock until it is confirmed. --}}
+        {{-- A draft never changes stock until it is confirmed; a Confirmed note's Order changes the note too. --}}
         <p class="flex items-center gap-3 rounded-xl border px-card py-3 text-body {{ config('ui.statuses.draft') }}" role="status">
             <x-icon name="info" />
-            <span class="font-semibold">{{ __('drafts.form.notice_'.strtolower($kind->code)) }}</span>
+            <span class="font-semibold">{{ $editingNote
+                ? __('deliveries.edit.notice', ['note' => $noteReference, 'order' => $reference])
+                : __('drafts.form.notice_'.strtolower($kind->code)) }}</span>
         </p>
         </fieldset>
 
@@ -484,7 +497,7 @@
                 @endif
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <a href="{{ $reference === '' ? $kind->route() : $kind->route('show', $reference) }}" wire:navigate class="flex h-control shrink-0 items-center rounded-lg px-4 text-body font-semibold text-fg hover:bg-card-hover">
+                <a href="{{ $backUrl }}" wire:navigate class="flex h-control shrink-0 items-center rounded-lg px-4 text-body font-semibold text-fg hover:bg-card-hover">
                     {{ __('transactions.form.cancel') }}
                 </a>
                 @if ($canConfirm)
@@ -493,7 +506,7 @@
                     </x-submit-button>
                 @endif
                 <x-submit-button target="save" :disabled="! $check['valid']" icon="edit" :variant="$canConfirm ? 'outline' : $kind->colours()['strong']" class="min-w-36 max-md:flex-1">
-                    {{ __('drafts.actions.save', ['type' => mb_strtolower($kind->label('singular'))]) }}
+                    {{ $editingNote ? __('deliveries.edit.save') : __('drafts.actions.save', ['type' => mb_strtolower($kind->label('singular'))]) }}
                 </x-submit-button>
             </div>
         </div>

@@ -5,11 +5,11 @@ namespace App\Reports\Export;
 use App\Models\User;
 use App\Reports\Report;
 use App\Services\Stock\Availability;
+use App\Support\Pdf\PdfMaker;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
-use Mpdf\Mpdf;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -28,7 +28,7 @@ final class Exporter
     public const FORMATS = ['xlsx', 'pdf'];
 
     /** Font for PDFs: shipped with mPDF, Arabic and Latin. */
-    public const PDF_FONT = 'dejavusans';
+    public const PDF_FONT = PdfMaker::FONT;
 
     /**
      * @param  array<string, string>  $filters  normalized
@@ -103,11 +103,24 @@ final class Exporter
     {
         $keys = array_keys($table->columns);
 
+        // A grouped list (a trip and its Delivery notes): sheet row = row index + 2 (row 1 is the header).
+        $merges = [];
+
+        foreach ($table->merges as $merge) {
+            $column = array_search($merge['key'], $keys, true);
+
+            if ($column !== false) {
+                $merges[] = [$column + 1, $merge['row'] + 2, $merge['span']];
+            }
+        }
+
         $sheet = new ReportSheet(
             $table->title,
             array_column(array_values($table->columns), 'label'),
             array_map(fn (array $cells) => array_map(fn (string $key) => $cells[$key] ?? '', $keys), $table->rows),
             $this->rtl(),
+            blocks: array_map(fn (array $block) => [$block[0] + 2, $block[1] + 2], $table->blocks),
+            merges: $merges,
         );
 
         return Excel::download($sheet, $this->filename($table->slug, 'xlsx'));
@@ -149,22 +162,7 @@ final class Exporter
             'printout' => $printout,
         ])->render();
 
-        $mpdf = new Mpdf([
-            'mode' => 'utf-8',
-            'format' => count($columns) > 7 ? 'A4-L' : 'A4',
-            'default_font' => self::PDF_FONT,
-            'tempDir' => $this->tempDir(),
-            'margin_top' => 14,
-            'margin_bottom' => 14,
-            'margin_left' => 10,
-            'margin_right' => 10,
-        ]);
-        $mpdf->SetTitle($title);
-        $mpdf->SetDirectionality($rtl ? 'rtl' : 'ltr');
-        $mpdf->SetFooter('{PAGENO} / {nbpg}');
-        $mpdf->WriteHTML($html);
-
-        return $mpdf->Output('', 'S');
+        return PdfMaker::render($html, $title, count($columns) > 7 ? ['format' => 'A4-L'] : []);
     }
 
     private function streamPdf(string $content, string $slug): StreamedResponse
@@ -219,17 +217,6 @@ final class Exporter
 
     private function rtl(): bool
     {
-        return app()->getLocale() === 'ar';
-    }
-
-    private function tempDir(): string
-    {
-        $dir = storage_path('framework/cache/mpdf');
-
-        if (! is_dir($dir)) {
-            mkdir($dir, 0775, true);
-        }
-
-        return $dir;
+        return PdfMaker::rtl();
     }
 }

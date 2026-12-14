@@ -8,6 +8,7 @@ use App\Models\SerialNumber;
 use App\Models\StockBalance;
 use App\Models\StockDraft;
 use App\Models\StockTransaction;
+use App\Models\Trip;
 use App\Models\User;
 use App\Reports\Reports;
 use App\Support\Batches;
@@ -16,6 +17,7 @@ use App\Support\Drafts\DraftUi;
 use App\Support\Transactions\Statuses;
 use App\Support\Transactions\TransactionTypes;
 use App\Support\Transactions\TypeUi;
+use App\Support\Trips\Trips;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -203,6 +205,26 @@ final class GlobalSearch
                         'exact' => $row->doc_no === $exact || $row->getAttribute('old_doc_no') === $exact,
                         'at' => (string) $row->getAttribute('created_at'),
                         'row' => self::document($row->doc_no, $draft->label('singular'), (string) $row->getAttribute('customer_name'), DraftTypes::statusLabel($row->status), $row->getAttribute('reference_note'), $draft->route('show', $row->doc_no), $draft->icon(), $draft->colours()['icon']),
+                    ];
+                });
+        }
+
+        // Trips, by number or note (the trip.view permission; the user's warehouses).
+        if (Gate::allows('trip.view')) {
+            Trip::query()
+                ->join('customer', 'customer.id', '=', 'trip.customer_id')
+                ->where(fn ($query) => $query
+                    ->whereRaw('lower(trip.doc_no) like ?', [$like])
+                    ->orWhereRaw('lower(trip.note) like ?', [$like]))
+                ->orderByRaw('(trip.doc_no = ?) DESC', [$exact])
+                ->orderByDesc('trip.created_at')
+                ->limit(self::PER_GROUP)
+                ->get(['trip.doc_no', 'trip.payment_status', 'trip.note', 'trip.created_at', 'customer.name as customer_name'])
+                ->each(function (Trip $row) use ($exact, &$found) {
+                    $found[] = [
+                        'exact' => $row->doc_no === $exact,
+                        'at' => (string) $row->getAttribute('created_at'),
+                        'row' => self::document($row->doc_no, __('trips.singular'), (string) $row->getAttribute('customer_name'), Trips::paymentLabel($row->payment_status), $row->note, Trips::route('show', $row->doc_no), 'local_shipping', 'text-muted'),
                     ];
                 });
         }

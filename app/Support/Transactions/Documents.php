@@ -13,10 +13,13 @@ use App\Support\Drafts\DraftTypes;
 use App\Support\Format;
 use App\Support\QuantityTotals;
 use App\Support\StorageStatuses;
+use App\Support\Trips\TripNotes;
+use App\Support\Trips\Trips;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Documents for the list and details pages.
@@ -190,22 +193,15 @@ final class Documents
                 ],
                 default => [['label' => __('transactions.details.warehouse'), 'value' => $document['warehouse'], 'icon' => 'warehouse']],
             },
-            ['label' => __('transactions.details.date'), 'value' => Format::date($document['date']), 'icon' => 'calendar_today'],
+            // A Delivery note's only date is the Order's delivery date: say so.
+            ['label' => __($ui->deliverySteps() ? 'deliveries.details.delivery_date' : 'transactions.details.date'), 'value' => Format::date($document['date']), 'icon' => 'calendar_today'],
             // A printed delivery note names the Order it came from, first of the details (on screen: with the bookkeeping rows below).
             ...($print && $ui->deliverySteps() ? [['label' => __('transactions.details.from_order'), 'value' => $document['draft'] ?? null, 'ltr' => true]] : []),
             ...($ui->dispatchReceive() && $document['dispatched_at'] ? [['label' => __('transfers.details.dispatched_on'), 'value' => Format::dateTime($document['dispatched_at'])]] : []),
             ...($ui->dispatchReceive() && $document['received_at'] ? [['label' => __('transfers.details.received_on'), 'value' => Format::dateTime($document['received_at'])]] : []),
-            // Delivery notes: when it left and arrived, and who took it.
+            // Delivery notes: when it left and arrived.
             ...($ui->deliverySteps() && $document['dispatched_at'] ? [['label' => __('deliveries.details.dispatched_on'), 'value' => Format::dateTime($document['dispatched_at'])]] : []),
             ...($ui->deliverySteps() && $document['delivered_at'] ? [['label' => __('deliveries.details.delivered_on'), 'value' => Format::dateTime($document['delivered_at'])]] : []),
-            ...($ui->deliverySteps() && ! $print ? [
-                ['label' => __('deliveries.details.driver'), 'value' => $document['driver_name']],
-                ['label' => __('deliveries.details.driver_phone'), 'value' => $document['driver_phone'], 'ltr' => true],
-                ['label' => __('deliveries.details.truck'), 'value' => $document['truck_no'], 'ltr' => true],
-                // Notes dispatched before drivers existed have neither.
-                ...($document['driver_licence_no'] ? [['label' => __('deliveries.details.licence_no'), 'value' => $document['driver_licence_no'], 'ltr' => true]] : []),
-                ...($document['driver_national_id'] ? [['label' => __('deliveries.details.national_id'), 'value' => $document['driver_national_id'], 'ltr' => true]] : []),
-            ] : []),
             ...($ui->hasHeaderField('reason') && $document['reason'] ? [['label' => __('transactions.details.reason'), 'value' => __('transactions.reasons.'.$document['reason'])]] : []),
             ...($decision ? [['label' => __($decision['approved'] ? 'stock.approval.approved_by' : 'stock.approval.rejected_by'), 'value' => $decision['by']]] : []),
             ...($decision['reason'] ?? null ? [['label' => __('stock.approval.rejection_reason'), 'value' => $decision['reason']]] : []),
@@ -214,10 +210,35 @@ final class Documents
             ['label' => __('transactions.details.previous_no'), 'value' => $document['old_reference'] ?? null, 'ltr' => true],
             ...($print ? [] : [
                 ['label' => __('transactions.details.from_order'), 'value' => $document['draft'] ?? null, 'ltr' => true, 'url' => $document['draft_url'] ?? null],
+                // Delivery notes and Transfers: the trip carrying it (Outbound › Trips), for those who see trips.
+                ...($ui->deliverySteps() || $ui->dispatchReceive() ? self::tripRow((string) $document['id']) : []),
                 ['label' => __('transactions.details.created_by'), 'value' => $document['created_by']],
                 ['label' => __('transactions.details.created_on'), 'value' => Format::dateTime($document['created_at'])],
             ]),
         ];
+    }
+
+    /**
+     * "Trip: TRP-ACME-2026-000003" linking to the trip a Delivery note or
+     * Transfer is on;
+     * nothing when it is on none or the user may not see trips.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function tripRow(string $transactionId): array
+    {
+        if (! Gate::allows('trip.view')) {
+            return [];
+        }
+
+        $trip = TripNotes::tripOf($transactionId);
+
+        return $trip === null ? [] : [[
+            'label' => __('trips.on_trip'),
+            'value' => $trip['reference'],
+            'ltr' => true,
+            'url' => Trips::route('show', $trip['reference']),
+        ]];
     }
 
     /**
@@ -284,11 +305,6 @@ final class Documents
             'dispatched_at' => $header->dispatched_at ? CarbonImmutable::parse($header->dispatched_at)->setTimezone(CompanyTime::zone()) : null,
             'received_at' => $header->received_at ? CarbonImmutable::parse($header->received_at)->setTimezone(CompanyTime::zone()) : null,
             'delivered_at' => $header->delivered_at ? CarbonImmutable::parse($header->delivered_at)->setTimezone(CompanyTime::zone()) : null,
-            'driver_name' => $header->driver_name,
-            'driver_phone' => $header->driver_phone,
-            'driver_licence_no' => $header->driver_licence_no,
-            'driver_national_id' => $header->driver_national_id,
-            'truck_no' => $header->truck_no,
             // Created by confirming a draft: its branch and the draft itself.
             'branch' => $header->branch_name,
             'draft' => $header->draft_reference,
@@ -378,6 +394,8 @@ final class Documents
                 'code' => $product->sku,
                 'name' => $product->name(),
                 'storage' => StorageStatuses::label($product->storage_status),
+                // The code itself (or null), for splitting a Delivery note by storage (DeliveryNotePdf).
+                'storage_code' => $product->storage_status,
                 'unit' => $row->unit,
                 'qty' => $counted ?? (float) $row->qty_entered,
                 'base_qty' => (float) $row->qty_base,
@@ -404,6 +422,8 @@ final class Documents
             'CREATE' => ['created', 'done'],
             'POST' => ['posted', 'success'],
             'DISPATCH' => ['dispatched', 'progress'],
+            // A Confirmed Delivery note changed through its Order.
+            'UPDATE' => ['edited', 'done'],
             'RECEIVE' => ['received', 'success'],
             'DELIVER' => ['delivered', 'success'],
             'CANCEL' => ['cancelled', 'danger'],

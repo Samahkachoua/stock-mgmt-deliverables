@@ -95,6 +95,15 @@ final class TypeUi
     }
 
     /**
+     * Who may change a document of this type while it is Confirmed (`edit`:
+     * stock.out.edit, a Delivery note through its Order); null when it can't be changed.
+     */
+    public function editPermission(): ?string
+    {
+        return $this->config['edit'] ?? null;
+    }
+
+    /**
      * @return array{icon: string, soft: string, strong: string}
      */
     public function colours(): array

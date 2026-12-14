@@ -319,5 +319,7 @@ return [
         'cancelled' => 'Annulé par :name',
         'edited' => 'Modifié par :name',
         'confirmed' => 'Confirmé par :name, le stock a été mis à jour',
+        'trip_paid' => 'Marquée payée par :name',
+        'trip_unpaid' => 'Marquée non payée par :name',
     ],
 ];

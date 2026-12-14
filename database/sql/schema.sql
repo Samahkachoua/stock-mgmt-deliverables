@@ -248,9 +248,8 @@ CREATE TABLE unit (
 
 -- ----------------------------------------------------------------------------
 -- DRIVERS (Settings › Drivers; shared by all warehouses)
--- A Delivery note is dispatched with one of them and keeps a copy of their
--- details (stock_transaction.driver_*), so editing a driver never changes old
--- notes. A driver on any delivery note can't be deleted.
+-- Not linked to delivery notes (a note has no driver; trips, later, will
+-- carry one).
 -- ----------------------------------------------------------------------------
 
 CREATE TABLE driver (
@@ -277,6 +276,23 @@ CREATE TABLE storage_status (
     display_order  SMALLINT NOT NULL,
     CHECK (temp_max_c > temp_min_c)
 );
+
+-- Warehouse emails by storage status (Settings › Storage emails): per customer,
+-- an address and the storage statuses it handles (["FROZEN","CHILLED"]). When an
+-- Order is confirmed, each address gets the Delivery note PDF with only the lines
+-- of its statuses. Email kept trimmed and lower case; one row per address.
+CREATE TABLE customer_storage_email (
+    id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id      BIGINT NOT NULL REFERENCES customer(id),
+    email            VARCHAR(320) NOT NULL,
+    storage_statuses JSONB NOT NULL
+        CHECK (jsonb_typeof(storage_statuses) = 'array' AND jsonb_array_length(storage_statuses) > 0),
+    active           BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX uq_customer_storage_email ON customer_storage_email (customer_id, lower(email));
 
 CREATE TABLE product (
     id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -498,15 +514,7 @@ CREATE TABLE stock_transaction (
     dispatched_by    BIGINT REFERENCES app_user(id),
     received_at      TIMESTAMPTZ,
     received_by      BIGINT REFERENCES app_user(id),
-    -- Delivery notes: who takes it out (the driver chosen when dispatched, and
-    -- a copy of their details at that moment; empty on notes dispatched before
-    -- drivers existed) and when it was delivered (its stock leaves on that day).
-    driver_id        BIGINT REFERENCES driver(id),
-    driver_name      VARCHAR(100),
-    driver_licence_no  VARCHAR(30),
-    driver_national_id VARCHAR(30),
-    driver_phone     VARCHAR(30),
-    truck_no         VARCHAR(30),
+    -- Delivery notes: when it was delivered (its stock leaves on that day).
     delivered_at     TIMESTAMPTZ,
     delivered_by     BIGINT REFERENCES app_user(id),
     posted_at        TIMESTAMPTZ,
@@ -521,7 +529,6 @@ CREATE TABLE stock_transaction (
 CREATE INDEX idx_stock_transaction_wh_status ON stock_transaction (warehouse_id, status);
 CREATE INDEX idx_stock_transaction_type_status ON stock_transaction (transaction_type, status);
 CREATE INDEX idx_stock_transaction_list ON stock_transaction (warehouse_id, transaction_type, document_date DESC);
-CREATE INDEX idx_stock_transaction_driver ON stock_transaction (driver_id) WHERE driver_id IS NOT NULL;
 
 -- Reference numbers (doc_no): one counter per customer, DN-ACME-2026-000045
 -- (prefix, customer code, year, number). scope = type code (IN, OUT, ...) or
@@ -772,6 +779,55 @@ CREATE INDEX idx_reservation_line ON stock_reservation (line_id);
 CREATE INDEX idx_reservation_balance ON stock_reservation (warehouse_id, customer_id, product_id);
 -- A serial is held by one order / delivery note at a time.
 CREATE UNIQUE INDEX uq_reservation_serial ON stock_reservation (serial_id) WHERE serial_id IS NOT NULL;
+
+-- ----------------------------------------------------------------------------
+-- TRIPS (Outbound › Trips; App\Services\Trips\TripService)
+-- One truck run for one customer, from one warehouse, on one delivery date:
+-- the driver, a cost typed by hand, a note and whether it is paid. It carries
+-- Delivery notes of that customer, warehouse and date (Confirmed or Dispatched
+-- when added); a trip changes nothing on its notes. A note is on one trip at a
+-- time: unticking it on edit sets released_at. No cancel: a trip is only Not
+-- paid or Paid. Numbered TRP-ACME-2026-000001 (doc_counter scope TRIP).
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE trip (
+    id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    doc_no            VARCHAR(50) NOT NULL UNIQUE,
+    customer_id       BIGINT NOT NULL REFERENCES customer(id),
+    warehouse_id      BIGINT NOT NULL REFERENCES warehouse(id),
+    -- What the trip carries: Delivery notes (DELIVERY) or Transfers leaving its warehouse (TRANSFER), never both.
+    trip_type         VARCHAR(10) NOT NULL DEFAULT 'DELIVERY'
+        CONSTRAINT ck_trip_type CHECK (trip_type IN ('DELIVERY', 'TRANSFER')),
+    trip_date         DATE NOT NULL,                -- the delivery date of its notes / transfers
+    driver_id         BIGINT NOT NULL REFERENCES driver(id),
+    cost              NUMERIC(12,2) NOT NULL CHECK (cost >= 0),
+    note              VARCHAR(255),
+    payment_status    VARCHAR(10) NOT NULL DEFAULT 'NOT_PAID' CHECK (payment_status IN ('NOT_PAID', 'PAID')),
+    paid_at           TIMESTAMPTZ,
+    paid_by           BIGINT REFERENCES app_user(id),
+    -- Submission token of the form that created it: the same form submitted twice creates one trip.
+    client_request_id UUID,
+    created_by        BIGINT NOT NULL REFERENCES app_user(id),
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT uq_trip_client_request UNIQUE (client_request_id)
+);
+
+CREATE INDEX idx_trip_customer_date ON trip (customer_id, trip_date DESC);
+CREATE INDEX idx_trip_warehouse_date ON trip (warehouse_id, trip_date DESC);
+CREATE INDEX idx_trip_driver ON trip (driver_id);
+
+CREATE TABLE trip_note (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    trip_id         BIGINT NOT NULL REFERENCES trip(id),
+    transaction_id  BIGINT NOT NULL REFERENCES stock_transaction(id),  -- a Delivery note or a Transfer (the trip's type)
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    released_at     TIMESTAMPTZ                     -- unticked on edit: no longer on this trip
+);
+
+CREATE INDEX idx_trip_note_trip ON trip_note (trip_id) WHERE released_at IS NULL;
+-- A Delivery note is on one trip at a time.
+CREATE UNIQUE INDEX uq_trip_note_active ON trip_note (transaction_id) WHERE released_at IS NULL;
 
 -- ----------------------------------------------------------------------------
 -- APPROVALS
@@ -1287,6 +1343,8 @@ INSERT INTO permission (code, description, module) VALUES
     ('stock.out.view', 'View delivery notes', 'OUT'),
     ('stock.out.create', 'Dispatch delivery notes and confirm delivery (they are created from orders)', 'OUT'),
     ('stock.out.cancel', 'Cancel delivery notes', 'OUT'),
+    -- Change a Confirmed (not dispatched) note through its Order; ADMIN only by default.
+    ('stock.out.edit', 'Edit confirmed delivery notes (before dispatch), with their order', 'OUT'),
     -- A transfer In transit is taken back by whoever may dispatch it: no cancel permission.
     ('stock.transfer.view', 'View transfers', 'TRANSFER'),
     ('stock.transfer.dispatch', 'Dispatch a transfer', 'TRANSFER'),
@@ -1308,6 +1366,9 @@ INSERT INTO permission (code, description, module) VALUES
     ('driver.create', 'Add drivers', 'DRIVER'),
     ('driver.edit', 'Edit drivers', 'DRIVER'),
     ('driver.delete', 'Delete drivers', 'DRIVER'),
+    ('trip.view', 'View trips', 'TRIP'),
+    ('trip.create', 'Create trips', 'TRIP'),
+    ('trip.edit', 'Edit trips and their payment status', 'TRIP'),
     -- One per report (Report::permission(): report.<key>.view; Stock on hand is
     -- the Stock page, stock.view). The owner dashboard: only ADMIN at first.
     ('report.stock_by_expiry.view', 'View stock by expiry', 'REPORT'),
@@ -1325,6 +1386,8 @@ INSERT INTO permission (code, description, module) VALUES
     ('report.draft_receipt_lines.view', 'View the draft receipt details report', 'REPORT'),
     ('report.receipt_lines.view', 'View the receipt details report', 'REPORT'),
     ('report.opening_balance_lines.view', 'View the opening balance details report', 'REPORT'),
+    ('report.trip_cost.view', 'View the trip cost by driver report', 'REPORT'),
+    ('report.notes_without_trip.view', 'View the delivery notes without a trip report', 'REPORT'),
     ('audit.view', 'View audit log', 'REPORT'),
     -- Not in the "every report" grant below: ADMIN and AUDITOR only.
     ('report.login_history.view', 'View the login history', 'REPORT'),
@@ -1366,6 +1429,9 @@ SELECT r.id, p.id
     -- Drivers: whoever manages master data.
     ('MANAGER', 'driver.view'), ('MANAGER', 'driver.create'), ('MANAGER', 'driver.edit'), ('MANAGER', 'driver.delete'),
     ('DATA_ENTRY', 'driver.view'), ('DATA_ENTRY', 'driver.create'), ('DATA_ENTRY', 'driver.edit'), ('DATA_ENTRY', 'driver.delete'),
+    -- Trips: the same roles as drivers.
+    ('MANAGER', 'trip.view'), ('MANAGER', 'trip.create'), ('MANAGER', 'trip.edit'),
+    ('DATA_ENTRY', 'trip.view'), ('DATA_ENTRY', 'trip.create'), ('DATA_ENTRY', 'trip.edit'),
     ('AUDITOR', 'stock.view'), ('AUDITOR', 'audit.view'), ('AUDITOR', 'report.login_history.view'),
     ('AUDITOR', 'stock.in.cancel'), ('AUDITOR', 'stock.out.cancel'), ('AUDITOR', 'stock.opening.cancel'),
     ('CUSTOMER', 'stock.view')
@@ -1379,6 +1445,16 @@ SELECT r.id, p.id
   FROM role r
   JOIN permission p ON p.code LIKE 'report.%.view' AND p.code <> 'report.login_history.view'
  WHERE r.code IN ('MANAGER', 'AUDITOR');
+
+-- Trip reports: also every other role that works on trips (trip cost: whoever
+-- enters costs and marks them paid; notes without a trip: whoever sees trips).
+INSERT INTO role_permission (role_id, permission_id)
+SELECT rp.role_id, p.id
+  FROM role_permission rp
+  JOIN permission tp ON tp.id = rp.permission_id
+  JOIN role r ON r.id = rp.role_id AND r.code NOT IN ('ADMIN', 'MANAGER', 'AUDITOR')
+  JOIN permission p ON (tp.code = 'trip.edit' AND p.code = 'report.trip_cost.view')
+                    OR (tp.code = 'trip.view' AND p.code = 'report.notes_without_trip.view');
 
 -- Stock by expiry (the Stock page per lot): every other role that sees the Stock page.
 INSERT INTO role_permission (role_id, permission_id)

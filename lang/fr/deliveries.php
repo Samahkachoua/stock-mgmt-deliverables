@@ -11,14 +11,16 @@ return [
 
     'dispatch' => [
         'button' => 'Expédier',
-        'title' => 'Expédier le bon de livraison :reference ?',
-        'hint' => 'Choisissez le chauffeur qui le transporte. Ses coordonnées sont conservées sur le bon de livraison.',
-        'driver' => 'Chauffeur',
-        'choose_driver' => 'Choisir un chauffeur',
-        'no_drivers' => 'Aucun chauffeur pour l’instant.',
-        'add_driver' => 'Ajoutez-en un dans Paramètres › Chauffeurs',
-        'confirm' => 'Expédier',
-        'keep' => 'Pas maintenant',
+        'busy' => 'Expédition…',
+    ],
+
+    // A Confirmed (not dispatched) note changed through its Order's form (stock.out.edit).
+    'edit' => [
+        'button' => 'Modifier',
+        'title' => 'Modifier le bon de livraison :reference',
+        'notice' => 'L’enregistrement modifie ensemble le bon de livraison :note et la commande :order. Le stock reste réservé et les e-mails de stockage du client reçoivent le bon mis à jour.',
+        'save' => 'Enregistrer les modifications',
+        'saved' => 'Bon de livraison :reference mis à jour',
     ],
 
     'deliver' => [
@@ -46,13 +48,9 @@ return [
     ],
 
     'details' => [
+        'delivery_date' => 'Date de livraison',
         'dispatched_on' => 'Expédié le',
         'delivered_on' => 'Livré le',
-        'driver' => 'Chauffeur',
-        'driver_phone' => 'Téléphone du chauffeur',
-        'truck' => 'Camion',
-        'licence_no' => 'Numéro de permis',
-        'national_id' => 'Identité du chauffeur',
         'short' => 'En moins : :qty, :reason',
         'instead_of' => 'Livré à la place de :item',
     ],
@@ -81,8 +79,6 @@ return [
         'warehouse' => 'Depuis l’entrepôt',
         'delivered_on' => 'Livré le',
         'confirmed_by' => 'Confirmé par',
-        'driver' => 'Chauffeur',
-        'truck' => 'Camion',
         'note' => 'Note de référence',
         'item' => 'Article',
         'ordered' => 'Commandé',
@@ -91,10 +87,17 @@ return [
         'why' => 'Vous recevez cet e-mail en tant que responsable de l’agence :branch de :customer.',
     ],
 
+    // Order confirmed: the Delivery note PDF to each storage email (StorageGroupEmail).
+    'storage_mail' => [
+        'body' => 'Veuillez trouver ci-joint le BL pour suite à donner.',
+        'why' => 'Vous recevez cet e-mail en tant que contact :storages de :customer.',
+        'updated_subject' => 'Mis à jour : :title',
+        'updated_body' => 'Ce bon de livraison a été modifié. Veuillez trouver ci-joint le BL mis à jour ; il remplace celui envoyé précédemment.',
+    ],
+
     'errors' => [
+        'cannot_edit' => 'Vous n’avez pas la permission de modifier ce bon de livraison.',
         'already_dispatched' => 'Ce bon de livraison a déjà été expédié par :name à :time.',
-        'driver_required' => 'Choisissez le chauffeur.',
-        'driver_not_found' => 'Ce chauffeur a été supprimé. Choisissez-en un autre.',
         'not_dispatched' => 'Expédiez ce bon de livraison avant de confirmer la livraison.',
         'already_delivered' => 'Ce bon de livraison a déjà été livré : confirmé par :name à :time.',
         'cancelled' => 'Ce bon de livraison a été annulé.',

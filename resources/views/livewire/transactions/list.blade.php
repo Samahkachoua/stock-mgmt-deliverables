@@ -5,7 +5,7 @@
     // No Customer column: the reference already carries the customer code (DN-ACME-2026-000045).
     $columns = [
         'reference' => ['label' => __('transactions.list.reference'), 'card' => 'title'],
-        'date' => ['label' => __('transactions.list.date'), 'card' => 'lead'],
+        'date' => ['label' => __($ui->deliverySteps() ? 'deliveries.details.delivery_date' : 'transactions.list.date'), 'card' => 'lead'],
         // Delivery notes: the day the stock left (empty until delivered).
         ...($ui->hasListColumn('delivered') ? ['delivered' => ['label' => __('deliveries.details.delivered_on')]] : []),
         // The customer branch of the Order (Delivery note).

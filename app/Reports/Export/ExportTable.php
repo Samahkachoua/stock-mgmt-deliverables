@@ -17,6 +17,11 @@ final class ExportTable
      * @param  array<string, array{label: string, align?: string}>  $columns  keyed like the list's columns
      * @param  list<array<string, string>>  $rows
      * @param  list<string>  $filters  lines describing the filters in use
+     * @param  list<array{row: int, key: string, span: int}>  $merges  cells spanning several rows on screen
+     *                                                                 (rowspan): row index in $rows, column, rows
+     * @param  list<array{int, int}>  $blocks  a grouped list's groups (rows sharing cells, e.g. a trip's
+     *                                         Delivery notes): first and last row index in $rows; empty
+     *                                         for a list of single rows
      */
     public function __construct(
         public readonly string $title,
@@ -24,6 +29,8 @@ final class ExportTable
         public readonly array $columns,
         public readonly array $rows,
         public readonly array $filters = [],
+        public readonly array $merges = [],
+        public readonly array $blocks = [],
     ) {}
 
     /**
@@ -69,10 +76,13 @@ final class ExportTable
             }
         }
 
-        $rows = [];
+        $rows = $merges = $blocks = [];
+        $grouped = false;
 
         // Skeleton rows (aria-hidden) are not rows.
         foreach ($xpath->query('./tbody/tr[not(@aria-hidden)]', $table) ?: [] as $tr) {
+            /** @var DOMElement $tr */
+            $index = count($rows);
             $cells = [];
 
             foreach ($xpath->query('./td[@data-col] | ./th[@data-col]', $tr) ?: [] as $td) {
@@ -81,13 +91,25 @@ final class ExportTable
 
                 if (array_key_exists($key, $columns)) {
                     $cells[$key] = self::text($td);
+
+                    if ((int) $td->getAttribute('rowspan') > 1) {
+                        $merges[] = ['row' => $index, 'key' => $key, 'span' => (int) $td->getAttribute('rowspan')];
+                    }
                 }
+            }
+
+            // A later row of a group (x-data-table.row `continued`) extends the last block.
+            if ($tr->getAttribute('data-card-row') === 'continued' && $blocks !== []) {
+                $blocks[array_key_last($blocks)][1] = $index;
+                $grouped = true;
+            } else {
+                $blocks[] = [$index, $index];
             }
 
             $rows[] = $cells;
         }
 
-        return new self($title, $slug, $columns, $rows);
+        return new self($title, $slug, $columns, $rows, [], $merges, $grouped || $merges !== [] ? $blocks : []);
     }
 
     private static function text(DOMElement $node): string

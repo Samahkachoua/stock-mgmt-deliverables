@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * Settings › Drivers, shared by all warehouses: the people who take delivery
- * notes out (chosen in the Dispatch dialog). Each action has its own
- * permission (DriverPolicy). A driver on any delivery note can't be deleted.
+ * Settings › Drivers, shared by all warehouses. Not linked to delivery notes
+ * (trips, later, will carry one). Each action has its own permission
+ * (DriverPolicy).
  *
  * @extends MasterDataPage<Driver>
  */
@@ -28,8 +28,8 @@ class Drivers extends MasterDataPage
     private const UPPER = ['licence_no', 'national_id', 'truck_no'];
 
     /**
-     * "Delete" on a row: asks first, unless the driver is on delivery notes:
-     * then it says why they can't be deleted instead.
+     * "Delete" on a row: asks first, unless the driver is on trips: then
+     * says why instead.
      */
     public function askDelete(string $id): void
     {
@@ -39,6 +39,7 @@ class Drivers extends MasterDataPage
 
         if ($blocked = $this->deleteBlocked($driver)) {
             $this->addError('delete.'.$id, $blocked);
+            Notify::error($blocked, on: $this);
 
             return;
         }
@@ -57,14 +58,14 @@ class Drivers extends MasterDataPage
     }
 
     /**
-     * "Karim is on 12 delivery notes and can’t be deleted.", or null when they can be.
+     * "Karim is on 12 trips and can’t be deleted.", or null when they can be.
      */
     private function deleteBlocked(Driver $driver): ?string
     {
-        $notes = $driver->notesCount();
+        $trips = $driver->tripsCount();
 
-        return $notes > 0
-            ? trans_choice('confirm.blocked.driver_in_use', $notes, ['name' => $driver->name, 'count' => Format::qty($notes)])
+        return $trips > 0
+            ? trans_choice('confirm.blocked.driver_on_trips', $trips, ['name' => $driver->name, 'count' => Format::qty($trips)])
             : null;
     }
 
@@ -75,6 +76,7 @@ class Drivers extends MasterDataPage
 
         if ($blocked = $this->deleteBlocked($driver)) {
             $this->addError('delete.'.$id, $blocked);
+            Notify::error($blocked, on: $this);
 
             return;
         }
