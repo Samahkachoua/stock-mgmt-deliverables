@@ -136,6 +136,10 @@
 
             <main id="main" class="min-w-0 flex-1 p-page">
                 <div class="mx-auto w-full">
+                    {{-- Settings › Announcements: closed ones come back at the next sign-in. --}}
+                    @auth
+                        <livewire:announcement-banner />
+                    @endauth
                     {{ $slot }}
                 </div>
             </main>

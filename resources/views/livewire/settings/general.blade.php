@@ -25,6 +25,14 @@
             <x-form.toggle class="mt-3" model="resetYearly" :label="__('settings.general.reset_yearly')" :hint="__('settings.general.reset_yearly_hint')" />
         </div>
 
+        <div class="mt-4 border-t border-default pt-4">
+            <h3 class="text-h3 font-semibold text-fg">{{ __('settings.general.emails_heading') }}</h3>
+            <p class="mt-1 text-body text-muted">{{ __('settings.general.emails_description') }}</p>
+            <div class="mt-3 grid gap-section md:grid-cols-2">
+                <x-form.input model="ccEmail" type="email" :label="__('settings.general.cc_email')" :hint="__('settings.general.cc_email_hint')" ltr autocomplete="email" maxlength="320" />
+            </div>
+        </div>
+
         <div class="mt-4 flex flex-wrap items-center justify-end gap-4 border-t border-default pt-4">
             <x-submit-button target="save" icon="check" :disabled="$errors->any()" class="min-w-30">
                 {{ __('settings.save') }}

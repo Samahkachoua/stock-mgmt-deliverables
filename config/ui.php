@@ -138,6 +138,7 @@ return [
         ['route' => 'settings.approval-limits', 'permission' => 'admin.settings.manage', 'label' => 'settings.tabs.approval_limits', 'icon' => 'verified_user'],
         ['route' => 'settings.users', 'permission' => 'admin.users.manage', 'label' => 'settings.tabs.users', 'icon' => 'badge'],
         ['route' => 'settings.roles', 'permission' => 'admin.users.manage', 'label' => 'settings.tabs.roles', 'icon' => 'admin_panel_settings'],
+        ['route' => 'settings.announcements', 'permission' => 'announcement.view', 'label' => 'settings.tabs.announcements', 'icon' => 'campaign'],
         ['route' => 'settings.general', 'permission' => 'admin.settings.manage', 'label' => 'settings.tabs.general', 'icon' => 'schedule'],
     ],
 

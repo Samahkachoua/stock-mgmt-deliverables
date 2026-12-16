@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\StockTransaction;
 use App\Models\Unit;
 use App\Services\Stock\DraftService;
+use App\Support\CcEmail;
 use App\Support\Deliveries\DeliveryNotePdf;
 use App\Support\Deliveries\StorageEmailNotifier;
 use Illuminate\Support\Facades\Log;
@@ -126,4 +127,28 @@ it('writes the PDF right to left in Arabic', function () {
     app()->setLocale('ar');
 
     expect(DeliveryNotePdf::html($note->id, ['FROZEN']))->toContain('dir="rtl"', $note->doc_no);
+});
+
+it('copies Settings › General’s CC email on every storage email', function () {
+    CcEmail::set('ops@company.test', null);
+
+    confirmMixedOrder($this->stock);
+
+    expect(Mail::queued(StorageGroupEmail::class))->toHaveCount(2);
+    Mail::assertQueued(StorageGroupEmail::class, fn (StorageGroupEmail $mail) => $mail->hasTo('frozen@wh.test') && $mail->hasCc('ops@company.test'));
+    Mail::assertQueued(StorageGroupEmail::class, fn (StorageGroupEmail $mail) => $mail->hasTo('dry@wh.test') && $mail->hasCc('ops@company.test'));
+
+    CcEmail::flush();
+});
+
+it('sends storage emails without a CC when none is set, and never to the same address twice', function () {
+    confirmMixedOrder($this->stock);
+    Mail::assertQueued(StorageGroupEmail::class, fn (StorageGroupEmail $mail) => $mail->cc === []);
+
+    expect(CcEmail::recipientsFor('a@b.test'))->toBe([]);
+    CcEmail::set('Frozen@WH.test', null);
+    expect(CcEmail::recipientsFor('frozen@wh.test'))->toBe([])
+        ->and(CcEmail::recipientsFor('dry@wh.test'))->toBe(['frozen@wh.test']);
+
+    CcEmail::flush();
 });

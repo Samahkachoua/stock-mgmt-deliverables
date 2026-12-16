@@ -63,7 +63,7 @@ class Permission extends Model
      */
     public const MODULES = [
         'STOCK', 'DRAFT_IN', 'IN', 'DRAFT_OUT', 'OUT', 'TRANSFER', 'ADJUSTMENT', 'DAMAGE',
-        'OPENING_BALANCE', 'PRODUCT', 'MASTERDATA', 'DRIVER', 'TRIP', 'REPORT', 'ADMIN',
+        'OPENING_BALANCE', 'PRODUCT', 'MASTERDATA', 'DRIVER', 'TRIP', 'REPORT', 'ANNOUNCEMENT', 'ADMIN',
     ];
 
     /**
@@ -76,7 +76,7 @@ class Permission extends Model
         'outbound' => ['DRAFT_OUT', 'OUT', 'DRIVER', 'TRIP'],
         'inventory' => ['STOCK', 'TRANSFER', 'ADJUSTMENT', 'DAMAGE', 'OPENING_BALANCE'],
         'reports' => ['REPORT'],
-        'setup' => ['PRODUCT', 'MASTERDATA', 'ADMIN'],
+        'setup' => ['PRODUCT', 'MASTERDATA', 'ANNOUNCEMENT', 'ADMIN'],
     ];
 
     /** Within a section: seeing first, then doing, then cancelling (last part of the code). */

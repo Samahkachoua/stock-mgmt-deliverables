@@ -4,15 +4,19 @@ namespace App\Providers;
 
 use App\Http\Middleware\EnsureHasWarehouse;
 use App\Http\Middleware\EnsurePasswordChanged;
+use App\Livewire\AnnouncementBanner;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Reports\Reports;
 use App\Support\Auth\IpCountry;
+use App\Support\CcEmail;
 use App\Support\CompanyTime;
 use App\Support\DocNumbering;
 use App\Support\Format;
 use App\Support\Notify;
 use App\Support\Permissions;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -35,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(CompanyTime::class);
         // Whether operation numbers restart every year, read once per request.
         $this->app->singleton(DocNumbering::class);
+        $this->app->singleton(CcEmail::class);
 
         // The GeoLite2 file is opened once per request.
         $this->app->singleton(IpCountry::class);
@@ -50,6 +55,12 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('testing')) {
             Vite::useHotFile(storage_path('framework/vite.hot'));
         }
+
+        // Each sign-in (form or "remember me") shows closed announcements again.
+        Event::listen(
+            Login::class,
+            fn () => AnnouncementBanner::forgetDismissed(),
+        );
 
         // Livewire requests from warehouse-scoped pages re-run the warehouse check
         // (and the temporary-password check).

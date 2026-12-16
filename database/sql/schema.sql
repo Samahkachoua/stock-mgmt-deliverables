@@ -138,6 +138,8 @@ CREATE TABLE app_setting (
 INSERT INTO app_setting (key, value) VALUES ('timezone', 'Asia/Beirut');
 -- Operation numbers start again at 1 every year (Settings › General, see doc_counter).
 INSERT INTO app_setting (key, value) VALUES ('doc_numbers_reset_yearly', 'false');
+-- 'cc_email' (Settings › General "CC email", no row = none): copied on the storage
+-- emails and the "Delivered" email to a branch manager (App\Support\CcEmail).
 
 -- ----------------------------------------------------------------------------
 -- WAREHOUSES & CUSTOMERS
@@ -830,6 +832,38 @@ CREATE INDEX idx_trip_note_trip ON trip_note (trip_id) WHERE released_at IS NULL
 CREATE UNIQUE INDEX uq_trip_note_active ON trip_note (transaction_id) WHERE released_at IS NULL;
 
 -- ----------------------------------------------------------------------------
+-- ANNOUNCEMENTS (Settings › Announcements; App\Models\Announcement)
+-- A banner at the top of every page from starts_at until ends_at, to everyone,
+-- staff only, or customer users (all, or one customer's). Title and message
+-- per language; English is required and the fallback. Closing it lasts for
+-- the session only: it shows again at the next sign-in.
+-- ----------------------------------------------------------------------------
+
+CREATE TABLE announcement (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    title_en    VARCHAR(120) NOT NULL,
+    title_ar    VARCHAR(120),
+    title_fr    VARCHAR(120),
+    body_en     VARCHAR(1000) NOT NULL,
+    body_ar     VARCHAR(1000),
+    body_fr     VARCHAR(1000),
+    style       VARCHAR(10) NOT NULL DEFAULT 'info',
+    audience    VARCHAR(10) NOT NULL DEFAULT 'all',
+    customer_id BIGINT REFERENCES customer(id),
+    starts_at   TIMESTAMPTZ NOT NULL,
+    ends_at     TIMESTAMPTZ NOT NULL,
+    created_by  BIGINT NOT NULL REFERENCES app_user(id),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT ck_announcement_style CHECK (style IN ('info', 'important', 'success')),
+    CONSTRAINT ck_announcement_audience CHECK (audience IN ('all', 'staff', 'customers')),
+    CONSTRAINT ck_announcement_dates CHECK (ends_at > starts_at),
+    CONSTRAINT ck_announcement_customer CHECK (customer_id IS NULL OR audience = 'customers')
+);
+
+CREATE INDEX idx_announcement_active ON announcement (starts_at, ends_at);
+
+-- ----------------------------------------------------------------------------
 -- APPROVALS
 -- ----------------------------------------------------------------------------
 
@@ -1392,6 +1426,10 @@ INSERT INTO permission (code, description, module) VALUES
     -- Not in the "every report" grant below: ADMIN and AUDITOR only.
     ('report.login_history.view', 'View the login history', 'REPORT'),
     ('dashboard.view', 'View the owner dashboard', 'REPORT'),
+    ('announcement.view', 'View announcements', 'ANNOUNCEMENT'),
+    ('announcement.create', 'Add announcements', 'ANNOUNCEMENT'),
+    ('announcement.edit', 'Edit announcements', 'ANNOUNCEMENT'),
+    ('announcement.delete', 'Delete announcements', 'ANNOUNCEMENT'),
     ('admin.users.manage', 'Manage users and roles', 'ADMIN'),
     ('admin.settings.manage', 'Manage thresholds and system settings', 'ADMIN');
 

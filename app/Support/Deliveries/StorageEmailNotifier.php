@@ -3,6 +3,7 @@
 namespace App\Support\Deliveries;
 
 use App\Mail\StorageGroupEmail;
+use App\Support\CcEmail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -13,7 +14,9 @@ use Throwable;
  * storage emails (Settings › Storage emails): each address gets one email
  * with a PDF of only the lines whose item has one of its storage statuses.
  * Lines of items without a storage status go to nobody; an address with none
- * of its statuses on the note gets nothing.
+ * of its statuses on the note gets nothing. Each email has Settings ›
+ * General's CC email in CC (App\Support\CcEmail), so that address gets a
+ * copy of every PDF sent.
  *
  * Queued after the confirm is saved, in the company's default language (the
  * addresses have no account). A mail problem is logged and never stops the
@@ -28,7 +31,10 @@ final class StorageEmailNotifier
     {
         try {
             foreach ($this->recipients($transactionId) as $email => $statuses) {
-                Mail::to($email)->locale(config('app.locale'))->queue(new StorageGroupEmail($transactionId, $statuses, $updated));
+                Mail::to($email)
+                    ->cc(CcEmail::recipientsFor($email))
+                    ->locale(config('app.locale'))
+                    ->queue(new StorageGroupEmail($transactionId, $statuses, $updated));
             }
         } catch (Throwable $e) {
             Log::error('Storage emails not sent', ['transaction' => $transactionId, 'exception' => $e]);

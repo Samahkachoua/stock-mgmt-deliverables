@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * A Delivery note as a PDF holding only the lines of some storage statuses
+ * A Delivery note as a PDF: every line (the "Delivered" email to the branch
+ * manager, DeliveryConfirmedEmail), or only the lines of some storage statuses
  * (the part one warehouse address handles, StorageGroupEmail). Same header,
  * number and summary as the printed note; built with mPDF, always light.
  * Laid out like the printed note (resources/views/pdf/delivery-note.blade.php
@@ -19,9 +20,9 @@ use RuntimeException;
 final class DeliveryNotePdf
 {
     /**
-     * @param  list<string>  $statuses  storage_status codes whose lines are kept
+     * @param  list<string>|null  $statuses  storage_status codes whose lines are kept; null = every line
      */
-    public static function render(string $transactionId, array $statuses): string
+    public static function render(string $transactionId, ?array $statuses = null): string
     {
         // Same page as the print view (layouts.print): A4, 12mm margins, no page numbers.
         $margins = ['margin_top' => 12, 'margin_bottom' => 12, 'margin_left' => 12, 'margin_right' => 12];
@@ -32,13 +33,15 @@ final class DeliveryNotePdf
     /**
      * The page mPDF turns into the PDF.
      *
-     * @param  list<string>  $statuses  storage_status codes whose lines are kept
+     * @param  list<string>|null  $statuses  storage_status codes whose lines are kept; null = every line
      */
-    public static function html(string $transactionId, array $statuses): string
+    public static function html(string $transactionId, ?array $statuses = null): string
     {
         $document = self::document($transactionId);
         $ui = TransactionTypes::get('OUT');
-        $lines = array_values(array_filter($document['lines'], fn (array $line) => in_array($line['storage_code'] ?? null, $statuses, true)));
+        $lines = $statuses === null
+            ? array_values($document['lines'])
+            : array_values(array_filter($document['lines'], fn (array $line) => in_array($line['storage_code'] ?? null, $statuses, true)));
         $summary = array_values(array_filter(Documents::summary($ui, $document, print: true), fn (array $row) => filled($row['value'] ?? null)));
 
         return view('pdf.delivery-note', [

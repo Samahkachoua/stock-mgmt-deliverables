@@ -2,13 +2,13 @@
 
 namespace App\Mail;
 
-use App\Models\Product;
-use App\Support\Batches;
+use App\Support\Deliveries\DeliveryNotePdf;
 use App\Support\Format;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -16,8 +16,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Tells a branch's manager (customer_branch.manager_email) that the Delivery
- * note of their Order was confirmed delivered: who, when, and per
- * line what was ordered, what was delivered and why less. The manager has no
+ * note of their Order was delivered: a short message, with the Delivery note
+ * attached as a PDF (DeliveryNotePdf, every line; what was delivered short or
+ * instead is on its lines, as on the printed note). The manager has no
  * account, so there is no link. Queued after the delivery is saved; built in
  * the company's default language when sent (App\Support\Deliveries\DeliveryNotifier).
  */
@@ -25,7 +26,7 @@ class DeliveryConfirmedEmail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    /** @var array<string, mixed>|null */
+    /** @var array{subject: string, intro: string, attached: string, why: string}|null */
     private ?array $note = null;
 
     public function __construct(public readonly string $transactionId)
@@ -44,9 +45,20 @@ class DeliveryConfirmedEmail extends Mailable implements ShouldQueue
     }
 
     /**
-     * What the email shows, read when it is sent.
+     * @return list<Attachment>
+     */
+    public function attachments(): array
+    {
+        return [
+            Attachment::fromData(fn () => DeliveryNotePdf::render($this->transactionId), DeliveryNotePdf::filename($this->transactionId))
+                ->withMime('application/pdf'),
+        ];
+    }
+
+    /**
+     * What the email says, read when it is sent.
      *
-     * @return array<string, mixed>
+     * @return array{subject: string, intro: string, attached: string, why: string}
      */
     private function note(): array
     {
@@ -57,73 +69,17 @@ class DeliveryConfirmedEmail extends Mailable implements ShouldQueue
         $header = DB::table('stock_transaction as t')
             ->join('customer as c', 'c.id', '=', 't.customer_id')
             ->join('customer_branch as b', 'b.id', '=', 't.customer_branch_id')
-            ->join('warehouse as w', 'w.id', '=', 't.warehouse_id')
             ->join('stock_draft as d', 'd.id', '=', 't.draft_id')
-            ->leftJoin('app_user as u', 'u.id', '=', 't.delivered_by')
             ->where('t.id', $this->transactionId)
-            ->first([
-                't.doc_no', 't.delivered_at', 't.reference_note',
-                'c.name as customer', 'b.name as branch', 'w.name as warehouse', 'd.doc_no as order', 'u.full_name as by',
-            ]);
+            ->first(['t.doc_no', 't.delivered_at', 'c.name as customer', 'b.name as branch', 'd.doc_no as order']);
 
-        $delivered = CarbonImmutable::parse($header->delivered_at);
         $params = ['reference' => $header->doc_no, 'order' => $header->order, 'branch' => $header->branch, 'customer' => $header->customer];
 
         return $this->note = [
             'subject' => __('deliveries.mail.subject', $params),
-            'intro' => __('deliveries.mail.intro', $params + ['date' => Format::dateTime($delivered)]),
-            'facts' => array_filter([
-                __('deliveries.mail.customer') => $header->customer,
-                __('deliveries.mail.branch') => $header->branch,
-                __('deliveries.mail.order') => $header->order,
-                __('deliveries.mail.delivery_note') => $header->doc_no,
-                __('deliveries.mail.warehouse') => $header->warehouse,
-                __('deliveries.mail.delivered_on') => Format::dateTime($delivered),
-                __('deliveries.mail.confirmed_by') => $header->by,
-                __('deliveries.mail.note') => $header->reference_note,
-            ], fn ($value) => filled($value)),
-            'lines' => $this->lines(),
+            'intro' => __('deliveries.mail.intro', $params + ['date' => Format::dateTime(CarbonImmutable::parse($header->delivered_at))]),
+            'attached' => __('deliveries.mail.attached', $params),
             'why' => __('deliveries.mail.why', $params),
         ];
-    }
-
-    /**
-     * Per line: item, lot, ordered, delivered, why less (in the line's unit).
-     * A line delivered instead of another says which.
-     *
-     * @return list<array{item: string, code: string, lot: string, ordered: string, delivered: string, note: string}>
-     */
-    private function lines(): array
-    {
-        $rows = DB::table('stock_transaction_line as l')
-            ->join('unit as u', 'u.id', '=', 'l.unit_id')
-            ->where('l.transaction_id', $this->transactionId)
-            ->orderBy('l.line_no')
-            ->get(['l.id', 'l.product_id', 'l.qty_entered', 'l.qty_base', 'l.qty_received', 'l.shortage_reason', 'l.expiry_date', 'l.batch_no', 'l.replaces_line_id', 'u.code as unit']);
-
-        $products = Product::withoutGlobalScopes()->with(['baseUnit', 'units.unit'])->findMany($rows->pluck('product_id')->unique())->keyBy('id');
-        $byId = $rows->keyBy('id');
-
-        return $rows->map(function ($row) use ($products, $byId) {
-            $product = $products[$row->product_id];
-            $converter = $product->converter();
-            $unit = Format::unit($row->unit);
-            $replaced = $row->replaces_line_id === null ? null : $byId->get($row->replaces_line_id);
-            $delivered = $row->qty_received === null ? (float) $row->qty_base : (float) $row->qty_received;
-
-            return [
-                'item' => $product->name(),
-                'code' => $product->sku,
-                'lot' => $row->expiry_date === null ? '' : Batches::text($row->expiry_date, $row->batch_no),
-                // A line delivered instead of another was not ordered.
-                'ordered' => $replaced === null ? Format::qty((float) $row->qty_entered).' '.$unit : '',
-                'delivered' => Format::qty($converter->fromBase($delivered, $row->unit)).' '.$unit,
-                'note' => match (true) {
-                    $replaced !== null => __('deliveries.mail.instead_of', ['item' => $products[$replaced->product_id]->name()]),
-                    $row->shortage_reason !== null => __('deliveries.reasons.'.$row->shortage_reason),
-                    default => '',
-                },
-            ];
-        })->values()->all();
     }
 }

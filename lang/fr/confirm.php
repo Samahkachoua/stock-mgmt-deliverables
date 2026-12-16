@@ -35,6 +35,11 @@ return [
             'body' => ':name est retiré de la liste définitivement. Cette action est irréversible.',
             'button' => 'Supprimer le chauffeur',
         ],
+        'announcement' => [
+            'title' => 'Supprimer l’annonce « :name » ?',
+            'body' => 'Elle n’est plus affichée aux utilisateurs et est supprimée définitivement. Cette action est irréversible.',
+            'button' => 'Supprimer l’annonce',
+        ],
         'role' => [
             'title' => 'Supprimer le rôle :name ?',
             'body' => 'Le rôle et ses autorisations sont supprimés définitivement. Cette action est irréversible.',

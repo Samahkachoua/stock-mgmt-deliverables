@@ -12,6 +12,7 @@ return [
         'storage_emails' => 'Storage emails',
         'units' => 'Units',
         'drivers' => 'Drivers',
+        'announcements' => 'Announcements',
         'approval_limits' => 'Approval limits',
         'users' => 'Users',
         'roles' => 'Roles',
@@ -367,5 +368,10 @@ return [
         'numbering_description' => 'Every customer has its own numbers for each kind of operation, e.g. DN-ACME-2026-000045.',
         'reset_yearly' => 'Start again at 1 every year',
         'reset_yearly_hint' => 'Off: numbers keep counting from one year to the next. A change applies from the next 1 January.',
+        'emails_heading' => 'Emails',
+        'emails_description' => 'Emails the system sends to people outside the app (warehouses, branch managers).',
+        'cc_email' => 'CC email',
+        'cc_email_hint' => 'Gets a copy (CC) of the delivery note sent to the warehouses when an order is confirmed or changed, and of the “Delivered” email to the branch manager. Leave empty to send no copy.',
+        'cc_email_invalid' => 'Enter a valid email address, e.g. ops@company.com.',
     ],
 ];

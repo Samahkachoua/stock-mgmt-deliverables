@@ -35,6 +35,11 @@ return [
             'body' => ':name is removed from the list for good. This can’t be undone.',
             'button' => 'Delete driver',
         ],
+        'announcement' => [
+            'title' => 'Delete announcement “:name”?',
+            'body' => 'It stops showing to users and is removed for good. This can’t be undone.',
+            'button' => 'Delete announcement',
+        ],
         'role' => [
             'title' => 'Delete role :name?',
             'body' => 'The role and its permissions are removed for good. This can’t be undone.',

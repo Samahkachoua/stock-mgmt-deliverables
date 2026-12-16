@@ -1,6 +1,7 @@
 {{--
     A Delivery note as a PDF (mPDF, App\Support\Deliveries\DeliveryNotePdf),
-    holding only the lines of the storage statuses one warehouse address handles.
+    with every line (delivered email) or only the lines of the storage statuses
+    one warehouse address handles (storage emails).
 
     It must look like the printed note: x-layouts.print + x-print-summary +
     x-print-lines-table. mPDF reads neither Tailwind nor flex/grid, so the same

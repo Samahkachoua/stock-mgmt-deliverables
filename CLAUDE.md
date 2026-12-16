@@ -258,7 +258,13 @@ them so users get a clear, translated message instead of a raw DB error.
     "Delivered") releases the reservation and posts OUT only for the quantities
     delivered: less needs a reason (`PostingService::DELIVERY_REASONS`), a line
     may be replaced by another item (`replaces_line_id`); differences are in
-    the Delivery discrepancies report. Cancelling before delivery releases the
+    the Delivery discrepancies report. The Order's branch manager (`manager_email`)
+    gets a short "Delivered" email with the note as a PDF (`DeliveryNotifier`,
+    `DeliveryNotePdf`, every line), with Settings › General's
+    "CC email" in CC (`App\Support\CcEmail`, app_setting `cc_email`; also on the
+    storage emails — a new outside email that should be copied uses
+    `CcEmail::recipientsFor()`).
+    Cancelling before delivery releases the
     stock. While Confirmed (not dispatched), a note can be changed by staff with
     `stock.out.edit` (ADMIN by default; never a customer user) through its
     Order's form (`/delivery-note/{note}/edit`, `DraftService::editConfirmed()`):
@@ -628,6 +634,12 @@ never ad-hoc spinners per page.
     from `App\Reports\Dashboard`, each figure = the row count of the report
     it opens). There is no minimum stock level (no "low stock"). If a new
     field seems useful, ask before adding it.
+- **Announcements** (Settings › Announcements, `announcement`, `announcement.view/create/edit/delete`,
+  ADMIN by default): a banner above every page's content (`livewire:announcement-banner`,
+  `x-announcement`) between `starts_at` and `ends_at` (typed in company time). Style Info /
+  Important / Good news; audience Everyone / Staff only / Customer users (optionally one
+  customer); title and message in en (required, the fallback), ar, fr. Closing one lasts for
+  the session only (`announcements.dismissed`, cleared on the Login event).
 - The system suggests instead of asking: base unit pre-selected, nearest expiry
   date pre-selected (changeable) for Delivery note/Transfer/Damage, today's date pre-filled.
 - Prevent errors instead of reporting them: live availability hint and

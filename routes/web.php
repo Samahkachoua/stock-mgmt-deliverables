@@ -88,6 +88,7 @@ Route::middleware(['auth', 'password.changed', 'warehouse'])->group(function () 
         'settings.approval-limits' => Settings\ApprovalLimits::class,
         'settings.users' => Settings\Users::class,
         'settings.roles' => Settings\Roles::class,
+        'settings.announcements' => Settings\Announcements::class,
         'settings.general' => Settings\General::class,
     ];
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Settings;
 
+use App\Support\CcEmail;
 use App\Support\CompanyTime;
 use App\Support\DocNumbering;
 use App\Support\Notify;
@@ -20,7 +21,9 @@ use Livewire\Component;
  * "today" is on every form and report, and how saved times are shown. Times
  * already saved stay as they are (stored in UTC); only how they read changes.
  * Also whether operation numbers start again at 1 every year (app_setting
- * 'doc_numbers_reset_yearly', App\Support\DocNumbering).
+ * 'doc_numbers_reset_yearly', App\Support\DocNumbering), and the CC email
+ * copied on the emails sent outside the app (app_setting 'cc_email',
+ * App\Support\CcEmail).
  */
 #[Layout('components.layouts.app')]
 class General extends Component
@@ -29,12 +32,15 @@ class General extends Component
 
     public bool $resetYearly = false;
 
+    public string $ccEmail = '';
+
     public function mount(): void
     {
         Gate::authorize('admin.settings.manage');
 
         $this->timezone = CompanyTime::zone();
         $this->resetYearly = DocNumbering::resetsYearly();
+        $this->ccEmail = (string) CcEmail::email();
     }
 
     public function updatedTimezone(): void
@@ -42,9 +48,16 @@ class General extends Component
         $this->validateOnly('timezone');
     }
 
+    public function updatedCcEmail(): void
+    {
+        $this->ccEmail = mb_strtolower(trim($this->ccEmail));
+        $this->validateOnly('ccEmail');
+    }
+
     public function save(): void
     {
         Gate::authorize('admin.settings.manage');
+        $this->ccEmail = mb_strtolower(trim($this->ccEmail));
         $this->validate();
 
         // app_setting keeps who changed it last, and when.
@@ -53,6 +66,10 @@ class General extends Component
 
         if ($this->resetYearly !== DocNumbering::resetsYearly()) {
             DocNumbering::set($this->resetYearly, $user === null ? null : (string) $user);
+        }
+
+        if ($this->ccEmail !== (string) CcEmail::email()) {
+            CcEmail::set($this->ccEmail, $user === null ? null : (string) $user);
         }
 
         Notify::success(__('settings.general.saved'), on: $this);
@@ -65,11 +82,23 @@ class General extends Component
     {
         return [
             'resetYearly' => ['boolean'],
+            'ccEmail' => ['nullable', 'string', 'max:320', 'email'],
             'timezone' => ['required', 'string', function (string $attribute, mixed $value, Closure $fail): void {
                 if (! is_string($value) || ! CompanyTime::valid($value)) {
                     $fail(__('settings.general.invalid'));
                 }
             }],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function messages(): array
+    {
+        return [
+            'ccEmail.email' => __('settings.general.cc_email_invalid'),
+            'ccEmail.max' => __('settings.errors.too_long', ['max' => 320]),
         ];
     }
 

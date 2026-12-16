@@ -12,6 +12,7 @@ return [
         'storage_emails' => 'E-mails de stockage',
         'units' => 'Unités',
         'drivers' => 'Chauffeurs',
+        'announcements' => 'Annonces',
         'approval_limits' => 'Limites d’approbation',
         'users' => 'Utilisateurs',
         'roles' => 'Rôles',
@@ -367,5 +368,10 @@ return [
         'numbering_description' => 'Chaque client a ses propres numéros pour chaque type d’opération, par ex. DN-ACME-2026-000045.',
         'reset_yearly' => 'Recommencer à 1 chaque année',
         'reset_yearly_hint' => 'Désactivé : la numérotation continue d’une année à l’autre. Un changement s’applique à partir du prochain 1er janvier.',
+        'emails_heading' => 'E-mails',
+        'emails_description' => 'Les e-mails que le système envoie à des personnes hors de l’application (entrepôts, responsables d’agence).',
+        'cc_email' => 'E-mail en copie (CC)',
+        'cc_email_hint' => 'Reçoit une copie (CC) du bon de livraison envoyé aux entrepôts quand une commande est confirmée ou modifiée, et de l’e-mail « Livré » au responsable d’agence. Laissez vide pour n’envoyer aucune copie.',
+        'cc_email_invalid' => 'Saisissez une adresse e-mail valide, par ex. ops@company.com.',
     ],
 ];

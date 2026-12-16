@@ -31,3 +31,5 @@ updates.md
 /tests/Browser/screenshots
 /tests/Browser/console
 /tests/Browser/source
+# Supabase Studio saved queries (personal scratch)
+/supabase/snippets/
