@@ -5,6 +5,7 @@ namespace App\Support\Navigation;
 use App\Models\User;
 use App\Support\Format;
 use App\Support\Transactions\PendingApprovals;
+use Illuminate\Support\Str;
 
 /**
  * The sidebar for one user (config/ui.php `nav`): its sections, each with the
@@ -36,7 +37,7 @@ final class Sidebar
 
                 $items[] = [
                     'key' => $item['route'],
-                    'label' => __($item['label']),
+                    'label' => self::label($item['label']),
                     'url' => route($item['route']),
                     'icon' => $item['icon'],
                     // A page under the entry (a report, a settings tab, a document) keeps it marked.
@@ -52,6 +53,17 @@ final class Sidebar
         }
 
         return $sections;
+    }
+
+    /**
+     * English entries read in Title Case ("Stock by Expiry"); the page titles they
+     * come from stay as written. French uses sentence case and Arabic has no capitals.
+     */
+    private static function label(string $key): string
+    {
+        $label = __($key);
+
+        return app()->getLocale() === 'en' ? Str::apa($label) : $label;
     }
 
     /**

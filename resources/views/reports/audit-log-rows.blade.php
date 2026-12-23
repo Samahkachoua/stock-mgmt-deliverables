@@ -13,7 +13,7 @@
                 <h2 class="text-body text-muted [overflow-wrap:anywhere]">
                     {{ $entry['entity'] }}
                     @if ($row['link'])
-                        <a href="{{ $row['link'] }}" wire:navigate class="font-semibold text-brand hover:underline"><bdi @if ($entry['ltr']) dir="ltr" @endif>{{ $entry['record'] }}</bdi></a>
+                        <a href="{{ $row['link'] }}" wire:navigate class="font-semibold text-link hover:underline"><bdi @if ($entry['ltr']) dir="ltr" @endif>{{ $entry['record'] }}</bdi></a>
                     @else
                         <bdi class="font-semibold text-fg" @if ($entry['ltr']) dir="ltr" @endif>{{ $entry['record'] }}</bdi>
                     @endif

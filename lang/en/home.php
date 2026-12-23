@@ -6,6 +6,8 @@ return [
     'page_title' => 'Home',
     // "Good afternoon, Nour" (staff) / "Good afternoon, Acme Foods" (customer).
     'title' => ':greeting, :name',
+    // Staff Home page title, above today's date.
+    'overview' => 'Warehouse overview',
     'greeting' => [
         'morning' => 'Good morning',
         'afternoon' => 'Good afternoon',
@@ -23,6 +25,10 @@ return [
     // Cards with nothing waiting are named on one line instead.
     'caught_up_on' => 'All caught up on:',
     'all_caught_up' => 'All caught up, nothing is waiting:',
+    'attention_empty' => 'Nothing is waiting for you right now.',
+    // Staff Home: the card holding the "All caught up on" line; each entry with its count.
+    'status' => 'Operational status',
+    'caught_up_item' => ':label (:count)',
     // Each approvable type names its own card (transactions.types.<type>.to_approve).
     'arriving' => 'Transfers on the way to you',
     'chips' => [
@@ -54,6 +60,7 @@ return [
     'lines' => '{1} :count line|[0,*] :count lines',
 
     'start' => 'Start something new',
+    'quick' => 'Quick actions',
     'more' => 'More:',
     'new_item' => 'Add new item',
     'nothing_to_create' => 'You can look at stock and operations, but not create them. Ask an administrator if you need to.',
@@ -64,6 +71,7 @@ return [
         'items_note' => '{0} No stock yet|{1} For :count customer|[2,*] For :count customers',
         'orders' => 'Open orders',
         'orders_note' => ':confirm to confirm · :dispatch to dispatch · :transit on the way',
+        'arriving' => 'Incoming transfers',
         'expiring' => 'Expiring in :days days',
         'lots' => '{1} batch|[0,*] batches',
         'expiring_none' => 'Nothing expires soon',
@@ -85,6 +93,8 @@ return [
     ],
 
     'customer' => [
+        // Under "Open orders" in the figures: how many of the customer's orders are on their way.
+        'figures_on_way' => '{0} None on the way|{1} :count on the way|[2,*] :count on the way',
         'check' => [
             'title' => 'Check your stock',
             'label' => 'Item name or code',
@@ -130,12 +140,6 @@ return [
             'no_batch' => 'No batch',
             'left' => ':date · :days',
             'days' => '{0} today|{1} :count day|[2,*] :count days',
-        ],
-        'orders' => [
-            'title' => 'Your open orders',
-            'all' => 'All orders',
-            'empty' => 'No open orders. Orders the warehouse hasn\'t confirmed yet appear here.',
-            'line' => ':lines · saved :saved',
         ],
     ],
 

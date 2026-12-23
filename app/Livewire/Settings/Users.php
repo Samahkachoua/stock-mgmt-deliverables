@@ -4,6 +4,8 @@ namespace App\Livewire\Settings;
 
 use App\Jobs\SendPasswordResetLink;
 use App\Livewire\Concerns\ConfirmsActions;
+use App\Livewire\Concerns\RemembersListState;
+use App\Livewire\Concerns\WithPerPage;
 use App\Models\Customer;
 use App\Models\CustomerBranch;
 use App\Models\Role;
@@ -12,11 +14,13 @@ use App\Models\Warehouse;
 use App\Support\Audit;
 use App\Support\Drafts\DraftTypes;
 use App\Support\Drafts\DraftUi;
+use App\Support\Lists\StatusTabs;
 use App\Support\Notify;
 use App\Support\Permissions;
 use App\Support\Transactions\TransactionTypes;
 use App\Support\Transactions\TypeUi;
 use Closure;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -26,6 +30,8 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithoutUrlPagination;
+use Livewire\WithPagination;
 
 /**
  * Settings › Users: accounts, their roles (user_role) and the warehouses they
@@ -33,14 +39,16 @@ use Livewire\Component;
  * customer (app_user.customer_id), and optionally to some of its branches
  * (user_customer_branch). Accounts are switched off, never deleted.
  *
- * @property-read Collection<int, User> $users
+ * @property-read LengthAwarePaginator<int, User> $users
  * @property-read Collection<int, Role> $roles
  * @property-read Collection<int, Warehouse> $allWarehouses
  */
 #[Layout('components.layouts.app')]
 class Users extends Component
 {
-    use ConfirmsActions;
+    use ConfirmsActions, RemembersListState, WithoutUrlPagination, WithPagination, WithPerPage;
+
+    public const PER_PAGE = 10;
 
     /** null = form closed, '' = adding, otherwise the id being edited (set by add() / edit()). */
     #[Locked]
@@ -87,18 +95,44 @@ class Users extends Component
     /** "Email about my approval results": only with an Adjustment / Damage create permission. */
     public bool $notifyApprovalResults = true;
 
+    /** The chosen status tab: '' (All), active or inactive. */
+    public string $status = '';
+
     public function mount(): void
     {
         $this->authorize('viewAny', User::class);
     }
 
+    public function updatingStatus(): void
+    {
+        $this->resetPage();
+    }
+
     /**
-     * @return Collection<int, User>
+     * @return LengthAwarePaginator<int, User>
      */
     #[Computed]
-    public function users(): Collection
+    public function users(): LengthAwarePaginator
     {
-        return User::with(['roles', 'warehouses', 'branches'])->orderBy('full_name')->get();
+        return $this->pageInRange(fn (int $page) => User::with(['roles', 'warehouses', 'branches'])
+            ->when(in_array($this->status, ['active', 'inactive'], true), fn ($query) => $query->where('active', $this->status === 'active'))
+            ->orderBy('full_name')->orderBy('id')
+            ->paginate($this->rowsPerPage(), page: $page));
+    }
+
+    protected function listStateKey(): string
+    {
+        return 'settings.users';
+    }
+
+    protected function listStateProperties(): array
+    {
+        return ['status'];
+    }
+
+    protected function restoredListState(): void
+    {
+        $this->status = in_array($this->status, ['active', 'inactive'], true) ? $this->status : '';
     }
 
     /**
@@ -273,7 +307,7 @@ class Users extends Component
             }
         }
 
-        if ($this->editing !== null) {
+        if ($this->editing !== null && $property !== 'perPage') {
             $this->validateOnly(str($property)->before('.')->toString());
         }
     }
@@ -390,7 +424,17 @@ class Users extends Component
 
     public function render(): View
     {
-        return view('livewire.settings.users')->title(__('settings.tabs.users'));
+        $counts = User::query()->toBase()->selectRaw('count(*) filter (where active) as active, count(*) filter (where not active) as inactive')->first();
+
+        return view('livewire.settings.users', [
+            // Active / Inactive tabs above the table.
+            'tabs' => StatusTabs::make(
+                ['active' => __('settings.active'), 'inactive' => __('settings.inactive')],
+                ['active' => 'completed', 'inactive' => 'cancelled'],
+                ['active' => (int) ($counts->active ?? 0), 'inactive' => (int) ($counts->inactive ?? 0)],
+                __('lists.tabs.all'),
+            ),
+        ])->title(__('settings.tabs.users'));
     }
 
     /**

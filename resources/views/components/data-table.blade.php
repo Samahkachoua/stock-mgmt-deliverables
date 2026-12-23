@@ -38,7 +38,7 @@
     'footer' => null,
 ])
 
-<x-table-loading :target="$loadingTarget" :busy="$loading" {{ $attributes->class('overflow-hidden rounded-xl border border-default bg-card shadow-card') }}>
+<x-table-loading data-table-card :target="$loadingTarget" :busy="$loading" {{ $attributes->class('overflow-hidden rounded-xl border border-default bg-card shadow-card') }}>
     @if (! $loading && $paginator->isEmpty())
         <div class="flex flex-col items-center px-card py-empty text-center">
             <x-icon name="inventory_2" class="size-9 text-muted" />
@@ -50,7 +50,7 @@
         </div>
     @else
         <div class="relative overflow-x-auto">
-            <table data-list class="cards w-full text-table xl:min-w-[880px]">
+            <table data-list data-striped class="cards w-full text-table xl:min-w-[880px]">
                 <thead>
                     <tr class="h-thead border-b border-default bg-card text-table font-semibold text-fg">
                         @foreach ($columns as $key => $column)

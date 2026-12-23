@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\PalletMovement;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -34,6 +35,27 @@ class ListPresetController extends Controller
 
         ListState::put('reports.'.$report->key(), [
             'filters' => $report->normalize(['customer' => $product->customer_id, 'item' => $product->id, 'warehouse' => $warehouse->id], $user),
+        ]);
+
+        return redirect()->route('reports.show', $report->key());
+    }
+
+    /**
+     * A row of the daily tracker's monthly summary: the Daily sheet for that
+     * Opening's customer, warehouse and storage status, in that month.
+     */
+    public function dailyTracker(Request $request, PalletMovement $movement, string $month): RedirectResponse
+    {
+        $report = Reports::get('daily-tracker');
+        Gate::authorize($report->permission());
+
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        ListState::put('reports.'.$report->key(), [
+            'filters' => $report->normalize([
+                'customer' => $movement->customer_id, 'warehouse' => $movement->warehouse_id, 'storage' => $movement->storage_status, 'month' => $month,
+            ], $user),
         ]);
 
         return redirect()->route('reports.show', $report->key());

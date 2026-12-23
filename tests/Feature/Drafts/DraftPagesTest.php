@@ -559,7 +559,7 @@ it('prints on a delivery note the order it came from', function () {
 
     $this->actingAs($this->stock->user)->get(TransactionTypes::get('OUT')->route('print', $deliveryNote))
         ->assertOk()
-        ->assertSeeInOrder([__('transactions.details.from_order').':', $order->doc_no]);
+        ->assertSeeInOrder([$deliveryNote.'</span>', __('transactions.details.from_order').':', $order->doc_no, __('deliveries.details.delivery_date').':'], false);
 });
 
 it('shows the branch of its order on the delivery note list, and finds it by that branch', function () {

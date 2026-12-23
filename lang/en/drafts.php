@@ -50,7 +50,6 @@ return [
     'filters' => [
         'branch' => 'Branch',
         'all_branches' => 'All branches',
-        'drafts_first' => 'All statuses, drafts first',
         'search_placeholder' => 'Search reference, customer or branch…',
     ],
 

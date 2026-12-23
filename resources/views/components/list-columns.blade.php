@@ -58,7 +58,7 @@
         x-bind:aria-expanded="open.toString()"
         aria-haspopup="true"
         aria-controls="list-columns-menu"
-        class="flex h-control w-full shrink-0 items-center whitespace-nowrap justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-fg hover:bg-card-hover"
+        class="flex h-control w-full shrink-0 items-center whitespace-nowrap justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-link hover:bg-card-hover"
     >
         <x-icon name="view_column" class="text-muted" />
         <span>{{ __('app.columns.button') }}</span>

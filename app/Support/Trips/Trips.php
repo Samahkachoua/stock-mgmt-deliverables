@@ -147,6 +147,24 @@ final class Trips
     }
 
     /**
+     * The payment tabs' counts: trips matching every filter but the payment
+     * status, per trip.payment_status (x-status-tabs).
+     *
+     * @param  array{search?: string, customer?: string, warehouse?: string, driver?: string, type?: string, status?: string, dates?: DateRange}  $filters
+     * @return array<string, int>
+     */
+    public static function paymentCounts(array $filters): array
+    {
+        return self::filtered(['status' => ''] + $filters)
+            ->toBase()
+            ->groupBy('trip.payment_status')
+            ->selectRaw('trip.payment_status, count(*) as total')
+            ->pluck('total', 'payment_status')
+            ->map(fn ($total) => (int) $total)
+            ->all();
+    }
+
+    /**
      * A trip the user may see, by reference, with everything its pages show;
      * null if there is none.
      *

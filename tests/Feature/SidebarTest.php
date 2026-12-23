@@ -37,6 +37,31 @@ it('links Settings to the settings page, not to each tab', function () {
     }
 });
 
+it('names the entries in Title Case in English, and leaves the page title and the other languages as written', function () {
+    $labels = function (string $locale): array {
+        app()->setLocale($locale);
+
+        return array_column(array_merge(...array_column(Sidebar::for(userWithRole('ADMIN')), 'items')), 'label', 'key');
+    };
+
+    expect($labels('en'))
+        ->toMatchArray(['home' => 'Home', 'draft-receipts' => 'Draft Receipts', 'delivery-note' => 'Delivery Notes', 'stock-by-expiry' => 'Stock by Expiry', 'opening-balance' => 'Opening Balances'])
+        ->and(__('drafts.types.receipt.title'))->toBe('Draft receipts')
+        ->and($labels('fr')['delivery-note'])->toBe('Bons de livraison')
+        ->and($labels('ar')['delivery-note'])->toBe('أذونات التسليم');
+});
+
+it('titles every list card in every language', function (string $locale) {
+    $titles = require lang_path($locale.'/lists.php');
+
+    // The operation and draft lists look their title up by slug.
+    $slugs = array_column([...config('transactions.types'), ...config('transactions.drafts')], 'slug');
+
+    expect($slugs)->not->toBeEmpty()
+        ->and(array_keys($titles))->toBe(array_keys(require lang_path('en/lists.php')))
+        ->and(array_diff($slugs, array_keys($titles)))->toBe([]);
+})->with(['en', 'ar', 'fr']);
+
 it('leaves out sections the user can see nothing of', function () {
     $user = userWithPermissions(Warehouse::factory()->create(), ['stock.view']);
 

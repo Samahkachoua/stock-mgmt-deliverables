@@ -9,7 +9,7 @@
 @props(['rows'])
 
 <section aria-labelledby="home-recent" class="@container flex min-w-0 flex-col overflow-hidden rounded-2xl border border-default bg-card shadow-card">
-    <h2 id="home-recent" class="border-b border-default px-card py-3 text-h3 font-semibold text-fg">{{ __('home.recent.title') }}</h2>
+    <x-section-title id="home-recent" class="border-b border-default px-card py-3">{{ __('home.recent.title') }}</x-section-title>
     @if ($rows === [])
         <p class="p-card text-body text-muted">{{ __('home.recent.empty') }}</p>
     @else
@@ -20,7 +20,7 @@
                         href="{{ $row['url'] }}"
                         wire:navigate
                         data-recent-row
-                        class="flex min-h-16 items-start gap-3 px-card py-3 transition-colors duration-150 hover:bg-card-hover active:bg-card-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                        class="flex min-h-feed items-start gap-3 px-card py-3 transition-colors duration-150 hover:bg-card-hover active:bg-card-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
                     >
                         <span title="{{ $row['kind']->label('singular') }}" @class(['grid size-9 shrink-0 place-items-center rounded-xl', $row['kind']->colours()['soft']])>
                             <x-icon :name="$row['kind']->icon()" @class(['size-5', $row['kind']->colours()['icon']]) />

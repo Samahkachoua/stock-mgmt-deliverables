@@ -5,6 +5,8 @@
 return [
     'page_title' => 'Accueil',
     'title' => ':greeting, :name',
+    // Staff Home page title, above today's date.
+    'overview' => 'Vue d’ensemble de l’entrepôt',
     'greeting' => [
         'morning' => 'Bonjour',
         'afternoon' => 'Bon après-midi',
@@ -20,6 +22,10 @@ return [
     'waiting_card' => ':count :label',
     'caught_up_on' => 'Rien en attente pour :',
     'all_caught_up' => 'Tout est à jour, rien en attente :',
+    'attention_empty' => 'Rien ne vous attend pour le moment.',
+    // Staff Home: the card holding the "All caught up on" line; each entry with its count.
+    'status' => 'État des opérations',
+    'caught_up_item' => ':label (:count)',
     'arriving' => 'Transferts en route vers vous',
     'chips' => [
         'overdue' => 'En retard',
@@ -49,6 +55,7 @@ return [
     'lines' => '{0} :count ligne|{1} :count ligne|[2,*] :count lignes',
 
     'start' => 'Commencer quelque chose',
+    'quick' => 'Actions rapides',
     'more' => 'Plus :',
     'new_item' => 'Ajouter un article',
     'nothing_to_create' => 'Vous pouvez consulter le stock et les opérations, mais pas en créer. Demandez à un administrateur si besoin.',
@@ -59,6 +66,7 @@ return [
         'items_note' => '{0} Pas encore de stock|{1} Pour :count client|[2,*] Pour :count clients',
         'orders' => 'Commandes en cours',
         'orders_note' => ':confirm à confirmer · :dispatch à expédier · :transit en route',
+        'arriving' => 'Transferts entrants',
         'expiring' => 'Expirent dans :days jours',
         'lots' => '{0} lot|{1} lot|[2,*] lots',
         'expiring_none' => 'Rien n’expire bientôt',
@@ -80,6 +88,8 @@ return [
     ],
 
     'customer' => [
+        // Under "Open orders" in the figures: how many of the customer's orders are on their way.
+        'figures_on_way' => '{0} Aucune en route|{1} :count en route|[2,*] :count en route',
         'check' => [
             'title' => 'Consulter votre stock',
             'label' => 'Nom ou code de l’article',
@@ -125,12 +135,6 @@ return [
             'no_batch' => 'Sans lot',
             'left' => ':date · :days',
             'days' => '{0} aujourd’hui|{1} :count jour|[2,*] :count jours',
-        ],
-        'orders' => [
-            'title' => 'Vos commandes en cours',
-            'all' => 'Toutes les commandes',
-            'empty' => 'Aucune commande en cours. Les commandes que l’entrepôt n’a pas encore confirmées apparaissent ici.',
-            'line' => ':lines · enregistrée le :saved',
         ],
     ],
 

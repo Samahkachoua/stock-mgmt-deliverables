@@ -86,6 +86,24 @@ final class DraftDocuments
     }
 
     /**
+     * The status tabs' counts: drafts matching every filter but the status,
+     * per stock_draft.status (x-status-tabs).
+     *
+     * @param  array{search?: string, customer?: string, branch?: string, status?: string, dates?: DateRange}  $filters
+     * @return array<string, int>
+     */
+    public static function statusCounts(DraftUi $kind, array $filters): array
+    {
+        return self::filtered($kind, ['status' => ''] + $filters)
+            ->toBase()
+            ->groupBy('stock_draft.status')
+            ->selectRaw('stock_draft.status, count(*) as total')
+            ->pluck('total', 'status')
+            ->map(fn ($total) => (int) $total)
+            ->all();
+    }
+
+    /**
      * The drafts the list shows, before columns and order. Shared by the page and its total.
      *
      * @param  array{search?: string, customer?: string, branch?: string, status?: string, dates?: DateRange}  $filters

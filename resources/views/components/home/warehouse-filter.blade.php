@@ -8,7 +8,8 @@
 
 @if ($options !== null)
     <label class="relative flex h-control min-w-0 items-center gap-2 rounded-lg border border-control bg-card ps-3 text-body shadow-card focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20">
-        <span class="shrink-0 text-muted">{{ __('home.warehouse') }}</span>
+        <x-icon name="warehouse" class="size-5 shrink-0 text-muted" />
+        <span class="sr-only">{{ __('home.warehouse') }}</span>
         <select wire:model.live="warehouse" data-home-warehouse class="h-full min-w-0 flex-1 appearance-none truncate bg-transparent pe-10 font-semibold text-fg focus:outline-none">
             @foreach ($options as $value => $label)
                 <option value="{{ $value }}">{{ $label }}</option>

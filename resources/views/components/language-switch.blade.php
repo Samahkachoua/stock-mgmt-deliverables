@@ -22,7 +22,7 @@
         aria-haspopup="menu"
         :aria-expanded="open.toString()"
         @class([
-            'flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-default bg-card text-fg transition-colors hover:bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+            'flex h-control shrink-0 items-center justify-center gap-2 rounded-lg bg-card text-fg transition-colors hover:bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
             'w-control' => ! $labelled,
             'px-3' => $labelled,
         ])
@@ -54,7 +54,7 @@
                     aria-checked="{{ $active ? 'true' : 'false' }}"
                     @class([
                         'flex h-control w-full items-center justify-between gap-3 rounded-lg px-3 text-body transition-colors hover:bg-card-hover focus:outline-none focus-visible:bg-card-hover',
-                        'font-semibold text-brand' => $active,
+                        'font-semibold text-link' => $active,
                         'text-fg' => ! $active,
                     ])
                 >

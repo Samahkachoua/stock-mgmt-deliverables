@@ -1,6 +1,6 @@
 {{--
     One report cell (App\Reports\Report "Cell"): plain text, a status-coloured
-    badge (tone), the transaction type badge (type), or a code kept left to right.
+    badge (tone), the transaction type badge (type), a link per line (links), or a code kept left to right.
     <x-report.cell :cell="$cells['qty']" />
 --}}
 @props(['cell'])
@@ -12,6 +12,12 @@
 
 @if ($text === '')
     <span class="text-muted" aria-hidden="true">&mdash;</span>
+@elseif (isset($cell['links']))
+    <span class="flex flex-col items-start gap-0.5 max-md:items-end">
+        @foreach ($cell['links'] as $link)
+            <a href="{{ $link['url'] }}" wire:navigate class="whitespace-nowrap text-link hover:underline"><bdi>{{ $link['text'] }}</bdi></a>
+        @endforeach
+    </span>
 @elseif (isset($cell['type']))
     <x-type-badge :code="$cell['type']" />
 @elseif (isset($cell['tone']))

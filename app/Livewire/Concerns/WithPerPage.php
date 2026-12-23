@@ -5,16 +5,16 @@ namespace App\Livewire\Concerns;
 use App\Support\ListState;
 
 /**
- * "Rows per page" under a list (x-data-table.pagination shows the dropdown
- * for any component using this trait).
+ * "Rows per page" of a list (x-per-page, before the Columns button in the
+ * toolbar, shows the dropdown for any component using this trait).
  *
  * The choices are config('ui.per_page_options') plus the list's own default
  * (its PER_PAGE constant). The choice is remembered per user and per list in
  * the session (ListState::perPage), never in the URL (CLAUDE.md "List state"),
  * and "Clear filters" keeps it. Changing it goes back to page 1.
  *
- * Use with WithPagination and RemembersListState (its listStateKey() names the
- * list), and paginate with rowsPerPage().
+ * Use with WithPagination and a listStateKey() (RemembersListState) that names
+ * the list, and paginate with rowsPerPage().
  */
 trait WithPerPage
 {
@@ -41,7 +41,7 @@ trait WithPerPage
     public function perPageOptions(): array
     {
         $options = array_map('intval', (array) config('ui.per_page_options'));
-        $options[] = static::PER_PAGE;
+        $options[] = $this->defaultPerPage();
         $options = array_values(array_unique(array_filter($options, fn (int $size) => $size > 0)));
         sort($options);
 
@@ -56,11 +56,17 @@ trait WithPerPage
         return $this->validPerPage($this->perPage);
     }
 
+    /** The list's own size, until the viewer picks another. */
+    protected function defaultPerPage(): int
+    {
+        return static::PER_PAGE;
+    }
+
     /**
      * One of the offered sizes; anything else is the list's default.
      */
     private function validPerPage(int $size): int
     {
-        return in_array($size, $this->perPageOptions(), true) ? $size : static::PER_PAGE;
+        return in_array($size, $this->perPageOptions(), true) ? $size : $this->defaultPerPage();
     }
 }

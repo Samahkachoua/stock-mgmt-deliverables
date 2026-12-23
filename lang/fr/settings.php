@@ -325,6 +325,7 @@ return [
             'inbound' => 'Entrées',
             'outbound' => 'Sorties',
             'inventory' => 'Stock',
+            'tracker' => 'Suivi journalier',
             'reports' => 'Rapports',
             'setup' => 'Configuration',
             'other' => 'Autres',

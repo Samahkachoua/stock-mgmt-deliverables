@@ -27,7 +27,7 @@
     $looks = [
         'brand' => 'bg-brand text-on-brand shadow-card hover:bg-brand-hover active:bg-brand-active',
         'danger' => 'bg-danger-strong text-on-brand shadow-card hover:bg-danger-hover',
-        'outline' => 'border border-control bg-card text-fg shadow-card hover:bg-card-hover',
+        'outline' => 'border border-control bg-card text-link shadow-card hover:bg-card-hover',
     ];
     $look = $looks[$variant] ?? $variant.' text-on-brand shadow-card hover:opacity-90';
     $size = str_contains((string) $attributes->get('class'), 'text-lead') ? '' : 'text-body';

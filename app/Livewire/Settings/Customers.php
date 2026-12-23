@@ -66,6 +66,11 @@ class Customers extends MasterDataPage
             ->orWhereRaw('lower(contact_email) like ?', [$like]));
     }
 
+    protected function statuses(): array
+    {
+        return $this->activeStatuses();
+    }
+
     protected function viewName(): string
     {
         return 'livewire.settings.customers';

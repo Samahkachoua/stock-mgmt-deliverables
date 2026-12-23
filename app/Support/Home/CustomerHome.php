@@ -25,10 +25,10 @@ use Illuminate\Support\Facades\Gate;
  * and lots (expiry date + batch).
  *
  * @phpstan-import-type Card from StaffHome
+ * @phpstan-import-type Glance from StaffHome
  *
  * @phpstan-type Bucket array{key: string, label: string, lots: int, tone: string}
  * @phpstan-type Lot array{item: string, batch: string, qty: string, date: string, left: int, tone: string}
- * @phpstan-type DraftRow array{number: string, kind: DraftUi, status: string, line: string, url: string}
  */
 final class CustomerHome
 {
@@ -139,6 +139,37 @@ final class CustomerHome
     }
 
     /**
+     * The figures across the top of Home (x-home.figures): items and lots in
+     * stock and lots expiring within HORIZON_DAYS (from $snapshot), then the
+     * orders still open (not confirmed) with how many are on their way.
+     *
+     * @param  array{items: int, lots: int, expiring: int, buckets: list<Bucket>}|null  $snapshot
+     * @return list<Glance>
+     */
+    public function figures(?array $snapshot): array
+    {
+        $figure = fn (string $key, string $icon, string $label, int $value, string $note = '') => [
+            'key' => $key, 'icon' => $icon, 'label' => $label, 'value' => Format::qty($value), 'unit' => '', 'note' => $note, 'alert' => false,
+        ];
+        $figures = [];
+
+        if ($snapshot !== null) {
+            $figures[] = $figure('items', 'inventory_2', __('home.customer.snapshot.items'), $snapshot['items']);
+            $figures[] = $figure('lots', 'category', __('home.customer.snapshot.lots'), $snapshot['lots']);
+            $figures[] = $figure('expiring', 'calendar_today', __('home.customer.snapshot.expiring', ['days' => Format::qty(self::HORIZON_DAYS)]), $snapshot['expiring']);
+        }
+
+        $orders = $this->orders();
+        if ($orders !== null) {
+            $onWay = $this->onTheWay($orders)->count();
+            $figures[] = $figure('orders', 'description', __('home.glance.orders'), $this->openDrafts($orders)->count(),
+                trans_choice('home.customer.figures_on_way', $onWay, ['count' => Format::qty($onWay)]));
+        }
+
+        return $figures;
+    }
+
+    /**
      * "Expiring soonest": the lots with stock that expire first, from today.
      *
      * @return list<Lot>
@@ -173,37 +204,6 @@ final class CustomerHome
                 'tone' => $left <= self::EXPIRY_DAYS ? 'rejected' : 'pending',
             ];
         })->values()->all();
-    }
-
-    /**
-     * "Your open orders": orders not confirmed yet, last saved first.
-     *
-     * @return list<DraftRow>
-     */
-    public function openOrders(): array
-    {
-        $orders = $this->orders();
-
-        if ($orders === null) {
-            return [];
-        }
-
-        return $this->openDrafts($orders)
-            ->orderByDesc('stock_draft.updated_at')
-            ->limit(self::ROWS)
-            ->get()
-            ->map(fn (StockDraft $row) => [
-                'number' => (string) $row->doc_no,
-                'kind' => $orders,
-                'status' => (string) $row->status,
-                'line' => __('home.customer.orders.line', [
-                    'lines' => trans_choice('home.lines', (int) $row->getAttribute('line_count'), ['count' => Format::qty((int) $row->getAttribute('line_count'))]),
-                    'saved' => Format::dateTime(CarbonImmutable::parse($row->getAttribute('updated_at'))),
-                ]),
-                'url' => $orders->route('show', $row->doc_no),
-            ])
-            ->values()
-            ->all();
     }
 
     /**

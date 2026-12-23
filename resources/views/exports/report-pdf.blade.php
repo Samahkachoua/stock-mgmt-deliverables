@@ -81,7 +81,7 @@
                                 $cell = is_string($cell) ? ['text' => $cell] : $cell;
                                 $colour = isset($cell['tone']) ? ($tones[$cell['tone']] ?? null) : null;
                             @endphp
-                            <td @class(['end' => ($column['align'] ?? null) === 'end', 'strong' => $cell['strong'] ?? false]) @if ($colour) style="color: {{ $colour }}" @endif>
+                            <td @class(['end' => ($column['align'] ?? null) === 'end', 'strong' => $cell['strong'] ?? false]) @style(["color: {$colour}" => (bool) $colour, 'white-space: nowrap' => $cell['nowrap'] ?? false])>
                                 @if ($cell['ltr'] ?? false)
                                     <span dir="ltr">{{ $cell['text'] }}</span>
                                 @else

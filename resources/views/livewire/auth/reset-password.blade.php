@@ -80,7 +80,7 @@
             </form>
         @endif
 
-        <a href="{{ route('login') }}" class="mt-4 inline-flex min-h-control items-center gap-2 text-body font-semibold text-brand hover:underline">
+        <a href="{{ route('login') }}" class="mt-4 inline-flex min-h-control items-center gap-2 text-body font-semibold text-link hover:underline">
             <x-icon name="arrow_back" class="size-4 rtl:-scale-x-100" />
             {{ __('auth.back_to_sign_in') }}
         </a>

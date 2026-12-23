@@ -31,7 +31,7 @@
             type="button"
             x-on:click="all = ! all"
             x-bind:aria-expanded="all.toString()"
-            class="inline-flex h-control items-center gap-1 self-start rounded-lg px-2 text-body font-semibold text-brand hover:bg-card-hover"
+            class="inline-flex h-control items-center gap-1 self-start rounded-lg px-2 text-body font-semibold text-link hover:bg-card-hover"
         >
             <x-icon name="keyboard_arrow_down" class="size-5 transition-transform" x-bind:class="all && 'rotate-180'" />
             <span x-show="! all">{{ trans_choice('announcements.banner.more', $more, ['count' => \App\Support\Format::qty($more)]) }}</span>

@@ -63,7 +63,7 @@ class Permission extends Model
      */
     public const MODULES = [
         'STOCK', 'DRAFT_IN', 'IN', 'DRAFT_OUT', 'OUT', 'TRANSFER', 'ADJUSTMENT', 'DAMAGE',
-        'OPENING_BALANCE', 'PRODUCT', 'MASTERDATA', 'DRIVER', 'TRIP', 'REPORT', 'ANNOUNCEMENT', 'ADMIN',
+        'OPENING_BALANCE', 'PALLET', 'PRODUCT', 'MASTERDATA', 'DRIVER', 'TRIP', 'REPORT', 'ANNOUNCEMENT', 'ADMIN',
     ];
 
     /**
@@ -75,12 +75,13 @@ class Permission extends Model
         'inbound' => ['DRAFT_IN', 'IN'],
         'outbound' => ['DRAFT_OUT', 'OUT', 'DRIVER', 'TRIP'],
         'inventory' => ['STOCK', 'TRANSFER', 'ADJUSTMENT', 'DAMAGE', 'OPENING_BALANCE'],
+        'tracker' => ['PALLET'],
         'reports' => ['REPORT'],
         'setup' => ['PRODUCT', 'MASTERDATA', 'ANNOUNCEMENT', 'ADMIN'],
     ];
 
     /** Within a section: seeing first, then doing, then cancelling (last part of the code). */
-    private const ACTIONS = ['view', 'create', 'edit', 'dispatch', 'receive', 'confirm', 'approve', 'import', 'manage', 'cancel', 'delete'];
+    private const ACTIONS = ['view', 'create', 'edit', 'dispatch', 'receive', 'confirm', 'approve', 'adjust', 'opening', 'import', 'manage', 'close', 'reopen', 'cancel', 'delete'];
 
     public static function moduleRank(string $module): int
     {

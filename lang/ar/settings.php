@@ -325,6 +325,7 @@ return [
             'inbound' => 'الوارد',
             'outbound' => 'الصادر',
             'inventory' => 'المخزون',
+            'tracker' => 'المتابعة اليومية',
             'reports' => 'التقارير',
             'setup' => 'الإعداد',
             'other' => 'أخرى',

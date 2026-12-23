@@ -86,6 +86,11 @@ class Warehouses extends MasterDataPage
             || DB::table('stock_transaction')->where('to_warehouse_id', $warehouseId)->where('status', 'DISPATCHED')->exists();
     }
 
+    protected function statuses(): array
+    {
+        return $this->activeStatuses();
+    }
+
     protected function viewName(): string
     {
         return 'livewire.settings.warehouses';

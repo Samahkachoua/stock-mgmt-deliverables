@@ -1,7 +1,7 @@
 @use('App\Support\Format')
 
 <x-settings.layout>
-    <div class="flex flex-col gap-section">
+    <x-list-card>
         <x-master-data.header
             :heading="__('settings.units.heading')"
             :description="__('settings.units.description')"
@@ -71,7 +71,7 @@
                 </x-data-table.row>
             @endforeach
         </x-data-table>
-    </div>
+    </x-list-card>
 
     <x-confirm-modal :confirm="$confirm" />
 </x-settings.layout>

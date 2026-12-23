@@ -71,7 +71,7 @@ return [
     // Email to the order's branch manager once its Delivery note is delivered (App\Mail\DeliveryConfirmedEmail).
     'mail' => [
         'subject' => 'تم التسليم: الطلبية :order (:reference) إلى :branch',
-        'intro' => 'تم تسليم بضاعة الطلبية :order إلى :branch (:customer) في :date.',
+        'intro' => 'تم تسليم بضاعة الطلبية :order إلى :branch (:customer).',
         'attached' => 'تجدون سند التسليم :reference مرفقاً.',
         'why' => 'تصلك هذه الرسالة بصفتك مدير فرع :branch لدى :customer.',
     ],

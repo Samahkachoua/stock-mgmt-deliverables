@@ -45,7 +45,7 @@ function sampleDocument(string $code): array
     return [$stock->user, ['reference' => $reference, 'status' => 'POSTED', 'item' => 'Canned Beans']];
 }
 
-it('renders the list, new and details pages of every type in its own colour', function (string $code, string $slug) {
+it('renders the list, new and details pages of every type, the form in its own colour', function (string $code, string $slug) {
     $type = TransactionTypes::get($code);
     [$user, $first] = sampleDocument($code);
 
@@ -54,7 +54,6 @@ it('renders the list, new and details pages of every type in its own colour', fu
     $this->actingAs($user)->get(route($slug))
         ->assertOk()
         ->assertSee($type->label('title'))
-        ->assertSee($type->colours()['icon'], false)
         ->assertSee($first['reference'])
         ->assertSee(route($slug.'.show', $first['reference']), false)
         ->assertSee($type->label('new'));
@@ -68,7 +67,6 @@ it('renders the list, new and details pages of every type in its own colour', fu
     $this->actingAs($user)->get(route($slug.'.show', $first['reference']))
         ->assertOk()
         ->assertSee($first['reference'])
-        ->assertSee($type->colours()['icon'], false)
         ->assertSee(Statuses::label($first['status']))
         ->assertSee($first['item'])
         ->assertSee(__('transactions.activity.heading'));
@@ -126,13 +124,13 @@ it('maps statuses in one place and never shows Draft', function () {
         ->and(array_keys(Statuses::options(TransactionTypes::get('OUT'))))->toBe(['CONFIRMED', 'DISPATCHED', 'POSTED', 'CANCELLED']);
 });
 
-it('shows the reason on the adjustment and damage lists, and no total quantity on any list', function () {
+it('shows the reason on the adjustment and damage lists, and a total quantity only on delivery notes', function () {
     $stock = Stock::create();
     $stock->post('IN', [$stock->line('BEANS', 3, 'BOX')]);
     $stock->post('ADJUSTMENT', [$stock->line('BEANS', 30)], reason: 'LOSS_THEFT');
 
     $adjustments = Livewire::actingAs($stock->user)->test(TransactionList::class, ['type' => 'ADJUSTMENT'])->call('loadRows');
-    expect($adjustments->viewData('rows')->first())->toMatchArray(['reason' => 'LOSS_THEFT'])->not->toHaveKey('total');
+    expect($adjustments->viewData('rows')->first())->toMatchArray(['reason' => 'LOSS_THEFT', 'total' => null]);
     $adjustments->assertSee(__('transactions.list.reason'))
         ->assertSee(__('transactions.reasons.LOSS_THEFT'));
 
@@ -140,12 +138,21 @@ it('shows the reason on the adjustment and damage lists, and no total quantity o
     $damages = Livewire::actingAs($stock->user)->test(TransactionList::class, ['type' => 'DAMAGE'])->call('loadRows')
         ->assertSee(__('transactions.list.reason'))
         ->assertSee(__('transactions.reasons.TRANSPORT'));
-    expect($damages->viewData('rows')->first())->toMatchArray(['reason' => 'TRANSPORT'])->not->toHaveKey('total');
+    expect($damages->viewData('rows')->first())->toMatchArray(['reason' => 'TRANSPORT', 'total' => null]);
 
     // Other lists get no reason.
     $receipts = Livewire::actingAs($stock->user)->test(TransactionList::class, ['type' => 'IN'])->call('loadRows')
         ->assertDontSee(__('transactions.list.reason'));
-    expect($receipts->viewData('rows')->first())->toMatchArray(['reason' => null])->not->toHaveKey('total');
+    expect($receipts->viewData('rows')->first())->toMatchArray(['reason' => null, 'total' => null]);
+
+    foreach ([$adjustments, $damages, $receipts] as $list) {
+        $list->assertDontSeeHtml('data-col="total"');
+    }
+
+    $stock->deliver([$stock->line('BEANS', 4)]);
+    $notes = Livewire::actingAs($stock->user)->test(TransactionList::class, ['type' => 'OUT'])->call('loadRows')
+        ->assertSeeHtml('data-col="total"');
+    expect($notes->viewData('rows')->first())->toMatchArray(['total' => '4 Piece']);
 });
 
 it('offers only the statuses a type can reach, from its transaction_type flags', function () {
@@ -164,7 +171,7 @@ it('drops a remembered status the opening balance list does not offer', function
     $list = Livewire::actingAs($stock->user)->test(TransactionList::class, ['type' => 'OPENING_BALANCE']);
 
     expect($list->get('status'))->toBe('')
-        ->and($list->viewData('statuses'))->not->toHaveKeys(['DISPATCHED', 'REJECTED', 'PENDING_APPROVAL']);
+        ->and(array_column($list->viewData('tabs'), 'key'))->toBe(['', 'POSTED', 'CANCELLED']);
     $list->assertDontSee(__('transactions.status.in_transit'))->assertDontSee(__('transactions.status.rejected'));
 });
 

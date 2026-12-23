@@ -9,7 +9,7 @@
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
             <div class="flex flex-wrap items-center gap-3">
-                <h2 class="text-h2 font-semibold text-fg">{{ $heading }}</h2>
+                <x-section-title>{{ $heading }}</x-section-title>
                 {{ $badge ?? '' }}
             </div>
             @if ($description)

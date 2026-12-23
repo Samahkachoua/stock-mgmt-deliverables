@@ -4,10 +4,12 @@ namespace App\Reports;
 
 use App\Models\Customer;
 use App\Models\CustomerBranch;
+use App\Models\PalletMovement;
 use App\Models\Product;
 use App\Models\User;
 use App\Support\CompanyTime;
 use App\Support\DateRange;
+use App\Support\Format;
 use App\Support\Ids;
 use App\Support\StorageStatuses;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -30,6 +32,7 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
  *   select     one of $options (value => label key)
  *   toggle     '1' or ''
  *   storage    an item storage status code, 'none' (not set) or '' for all
+ *   month      a month of the daily tracker, Y-m (default this one), or 'all' when $allowAll
  */
 final class Filter
 {
@@ -121,6 +124,15 @@ final class Filter
         return new self('storage', 'storage', 'reports.filters.storage_status');
     }
 
+    /**
+     * A month of the daily tracker (Y-m): from the first movement the user may
+     * see to this month, which is the default.
+     */
+    public static function month(bool $allowAll = false): self
+    {
+        return new self('month', 'month', 'reports.columns.month', allowAll: $allowAll);
+    }
+
     /** Storage filter value: items whose storage status is not set. */
     public const NO_STORAGE = 'none';
 
@@ -149,6 +161,7 @@ final class Filter
             'number' => ctype_digit($value) && (int) $value >= $this->min && (int) $value <= $this->max ? (string) (int) $value : $this->default,
             'select' => array_key_exists($value, $this->options) ? $value : $this->default,
             'toggle' => $value === '1' ? '1' : '',
+            'month' => ($this->allowAll && $value === 'all') || array_key_exists($value, self::months()) ? $value : (string) array_key_first(self::months()),
             'storage' => $value === self::NO_STORAGE || isset(StorageStatuses::all()[$value]) ? $value : '',
             default => '',
         };
@@ -175,10 +188,27 @@ final class Filter
             'branch' => ['' => __('reports.filters.all_branches')]
                 + self::branches($user, $filters['customer'] ?? '')->orderBy('name')->pluck('name', 'id')->all(),
             'select' => array_map(fn (string $key) => __($key), $this->options),
+            'month' => ($this->allowAll ? ['all' => __('reports.filters.all_months')] : []) + self::months(),
             'storage' => ['' => __('reports.filters.all_storage')] + StorageStatuses::options()
                 + [self::NO_STORAGE => __('items.storage.none')],
             default => [],
         };
+    }
+
+    /**
+     * @return array<string, string> Y-m => "November 2026", this month first
+     */
+    private static function months(): array
+    {
+        $current = CompanyTime::today()->startOfMonth();
+        $first = substr((string) (PalletMovement::query()->active()->min('movement_date') ?? ''), 0, 7);
+        $months = [];
+
+        for ($month = $current; $month->equalTo($current) || $month->format('Y-m') >= $first && $first !== ''; $month = $month->subMonth()) {
+            $months[$month->format('Y-m')] = Format::month($month);
+        }
+
+        return $months;
     }
 
     /**

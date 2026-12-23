@@ -39,86 +39,88 @@
         @endif
     </x-page-header>
 
-    <x-filters-bar
-        :warehouses="$warehouses"
-        :customers="$customers"
-        :trip-types="$tripTypes"
-        :drivers="$drivers"
-        :statuses="$statuses"
-        :all-statuses="__('trips.filters.all_payments')"
-        dates
-        :date-error="$dateError"
-        :date-from-label="__('trips.filters.delivery_from')"
-        :date-to-label="__('trips.filters.delivery_to')"
-        :search-placeholder="__('trips.filters.search_placeholder')"
-        :columns="$columns"
-        list="trips"
-        exportable
-    />
+    <x-list-card>
+        <x-status-tabs :tabs="$tabs" :current="$status" />
 
-    <x-data-table
-        :columns="$columns"
-        :paginator="$rows"
-        :loading="! $rowsLoaded"
-        :footer="$totalCost === null ? null : ['label' => trans_choice('trips.list.footer', $rows->total(), ['count' => Format::qty($rows->total())]), 'cells' => ['cost' => $totalCost]]"
-        :empty-title="$dateError ? __('feedback.date_order') : ($filtered ? __('transactions.list.no_matches_title') : __('trips.list.empty_title'))"
-        :empty-body="$dateError ? __('feedback.date_order_hint') : ($filtered ? __('transactions.list.no_matches_body') : __('trips.list.empty_body'))"
-    >
-        <x-slot:empty-action>
-            @if ($filtered)
-                <x-empty-action action="resetFilters" icon="filter_alt_off" :label="__('transactions.filters.reset')" />
-            @elseif ($canCreate)
-                <x-empty-action :href="Trips::route('create')" icon="add" :label="__('trips.new')" primary />
-            @endif
-        </x-slot:empty-action>
+        <x-filters-bar
+            :warehouses="$warehouses"
+            :customers="$customers"
+            :trip-types="$tripTypes"
+            :drivers="$drivers"
+            dates
+            :date-error="$dateError"
+            :date-from-label="__('trips.filters.delivery_from')"
+            :date-to-label="__('trips.filters.delivery_to')"
+            :search-placeholder="__('trips.filters.search_placeholder')"
+            :columns="$columns"
+            list="trips"
+            exportable
+        />
 
-        @foreach ($rows as $row)
-            @php
-                $lines = $row['notes'] === [] ? [null] : $row['notes'];
-                $span = count($lines);
-                $href = Trips::route('show', $row['reference']);
-            @endphp
-            @foreach ($lines as $index => $line)
-                <x-data-table.row wire:key="row-{{ $row['reference'] }}-{{ $index }}" :href="$href" :label="__('transactions.list.open_document', ['reference' => $row['reference']])" :continued="$index > 0" :class="$index === 0 && ! $loop->parent->first ? 'md:border-t-2 md:border-t-control' : null">
-                    @if ($index === 0)
-                        <x-data-table.cell col="reference" :rowspan="$span > 1 ? $span : null" class="whitespace-nowrap"><span dir="ltr" class="tabular font-semibold text-fg">{{ $row['reference'] }}</span></x-data-table.cell>
-                    @else
-                        {{-- Keeps the next cell from taking the first column's edge padding. --}}
-                        <td hidden></td>
-                    @endif
-                    @if ($index === 0)
-                        <x-data-table.cell col="type" :rowspan="$span > 1 ? $span : null" class="whitespace-nowrap text-fg">{{ Trips::typeLabel($row['type']) }}</x-data-table.cell>
-                    @endif
-                    <x-data-table.cell col="location" class="text-fg"><bdi>{{ $line['location'] ?? '' }}</bdi></x-data-table.cell>
-                    @if ($index === 0)
-                        <x-data-table.cell col="date" :rowspan="$span > 1 ? $span : null" class="whitespace-nowrap font-semibold text-fg">{{ Format::date($row['date']) }}</x-data-table.cell>
-                        @if ($manyWarehouses)
-                            <x-data-table.cell col="warehouse" :rowspan="$span > 1 ? $span : null" class="text-fg"><bdi>{{ $row['warehouse'] }}</bdi></x-data-table.cell>
+        <x-data-table
+            :columns="$columns"
+            :paginator="$rows"
+            :loading="! $rowsLoaded"
+            :footer="$totalCost === null ? null : ['label' => trans_choice('trips.list.footer', $rows->total(), ['count' => Format::qty($rows->total())]), 'cells' => ['cost' => $totalCost]]"
+            :empty-title="$dateError ? __('feedback.date_order') : ($filtered ? __('transactions.list.no_matches_title') : __('trips.list.empty_title'))"
+            :empty-body="$dateError ? __('feedback.date_order_hint') : ($filtered ? __('transactions.list.no_matches_body') : __('trips.list.empty_body'))"
+        >
+            <x-slot:empty-action>
+                @if ($filtered)
+                    <x-empty-action action="resetFilters" icon="filter_alt_off" :label="__('transactions.filters.reset')" />
+                @elseif ($canCreate)
+                    <x-empty-action :href="Trips::route('create')" icon="add" :label="__('trips.new')" primary />
+                @endif
+            </x-slot:empty-action>
+
+            @foreach ($rows as $row)
+                @php
+                    $lines = $row['notes'] === [] ? [null] : $row['notes'];
+                    $span = count($lines);
+                    $href = Trips::route('show', $row['reference']);
+                @endphp
+                @foreach ($lines as $index => $line)
+                    <x-data-table.row wire:key="row-{{ $row['reference'] }}-{{ $index }}" :href="$href" :label="__('transactions.list.open_document', ['reference' => $row['reference']])" :continued="$index > 0" :data-stripe="$loop->parent->even ? 'on' : 'off'" :class="$index === 0 && ! $loop->parent->first ? 'md:border-t-2 md:border-t-control' : null">
+                        @if ($index === 0)
+                            <x-data-table.cell col="reference" :rowspan="$span > 1 ? $span : null" class="whitespace-nowrap"><span dir="ltr" class="tabular font-semibold text-fg">{{ $row['reference'] }}</span></x-data-table.cell>
+                        @else
+                            {{-- Keeps the next cell from taking the first column's edge padding. --}}
+                            <td hidden></td>
                         @endif
-                        <x-data-table.cell col="driver" :rowspan="$span > 1 ? $span : null" class="font-semibold text-fg"><bdi>{{ $row['driver'] }}</bdi></x-data-table.cell>
-                        <x-data-table.cell col="cost" :rowspan="$span > 1 ? $span : null" align="end" class="whitespace-nowrap font-semibold text-fg tabular">{{ $row['cost'] }}</x-data-table.cell>
-                    @endif
-                    <x-data-table.cell col="note_no" class="whitespace-nowrap">
-                        @if ($line !== null)
-                            <span dir="ltr" class="tabular text-fg">{{ $line['reference'] }}</span>
+                        @if ($index === 0)
+                            <x-data-table.cell col="type" :rowspan="$span > 1 ? $span : null" class="whitespace-nowrap text-fg">{{ Trips::typeLabel($row['type']) }}</x-data-table.cell>
                         @endif
-                    </x-data-table.cell>
-                    @if ($index === 0)
-                        <x-data-table.cell col="payment" :rowspan="$span > 1 ? $span : null"><x-badge :tone="Trips::paymentTone($row['payment_status'])">{{ Trips::paymentLabel($row['payment_status']) }}</x-badge></x-data-table.cell>
-                        <x-data-table.cell col="note" :rowspan="$span > 1 ? $span : null" class="text-fg"><bdi>{{ $row['note'] ?? '' }}</bdi></x-data-table.cell>
-                        {{-- Phone card only: the trip's notes, one per line. Not a column, so not exported. --}}
-                        @if ($row['notes'] !== [])
-                            <td data-label="{{ __('trips.list.notes') }}" class="md:hidden">
-                                <span class="flex flex-col items-end gap-0.5 text-end">
-                                    @foreach ($row['notes'] as $note)
-                                        <span class="text-fg"><span dir="ltr" class="tabular">{{ $note['reference'] }}</span>@if ($note['location']) · <bdi>{{ $note['location'] }}</bdi>@endif</span>
-                                    @endforeach
-                                </span>
-                            </td>
+                        <x-data-table.cell col="location" class="text-fg"><bdi>{{ $line['location'] ?? '' }}</bdi></x-data-table.cell>
+                        @if ($index === 0)
+                            <x-data-table.cell col="date" :rowspan="$span > 1 ? $span : null" class="whitespace-nowrap font-semibold text-fg">{{ Format::date($row['date']) }}</x-data-table.cell>
+                            @if ($manyWarehouses)
+                                <x-data-table.cell col="warehouse" :rowspan="$span > 1 ? $span : null" class="text-fg"><bdi>{{ $row['warehouse'] }}</bdi></x-data-table.cell>
+                            @endif
+                            <x-data-table.cell col="driver" :rowspan="$span > 1 ? $span : null" class="font-semibold text-fg"><bdi>{{ $row['driver'] }}</bdi></x-data-table.cell>
+                            <x-data-table.cell col="cost" :rowspan="$span > 1 ? $span : null" align="end" class="whitespace-nowrap font-semibold text-fg tabular">{{ $row['cost'] }}</x-data-table.cell>
                         @endif
-                    @endif
-                </x-data-table.row>
+                        <x-data-table.cell col="note_no" class="whitespace-nowrap">
+                            @if ($line !== null)
+                                <span dir="ltr" class="tabular text-fg">{{ $line['reference'] }}</span>
+                            @endif
+                        </x-data-table.cell>
+                        @if ($index === 0)
+                            <x-data-table.cell col="payment" :rowspan="$span > 1 ? $span : null"><x-badge :tone="Trips::paymentTone($row['payment_status'])">{{ Trips::paymentLabel($row['payment_status']) }}</x-badge></x-data-table.cell>
+                            <x-data-table.cell col="note" :rowspan="$span > 1 ? $span : null" class="text-fg"><bdi>{{ $row['note'] ?? '' }}</bdi></x-data-table.cell>
+                            {{-- Phone card only: the trip's notes, one per line. Not a column, so not exported. --}}
+                            @if ($row['notes'] !== [])
+                                <td data-label="{{ __('trips.list.notes') }}" class="md:hidden">
+                                    <span class="flex flex-col items-end gap-0.5 text-end">
+                                        @foreach ($row['notes'] as $note)
+                                            <span class="text-fg"><span dir="ltr" class="tabular">{{ $note['reference'] }}</span>@if ($note['location']) · <bdi>{{ $note['location'] }}</bdi>@endif</span>
+                                        @endforeach
+                                    </span>
+                                </td>
+                            @endif
+                        @endif
+                    </x-data-table.row>
+                @endforeach
             @endforeach
-        @endforeach
-    </x-data-table>
+        </x-data-table>
+    </x-list-card>
 </div>

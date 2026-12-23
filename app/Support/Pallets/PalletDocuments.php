@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Support\Pallets;
+
+use App\Models\PalletMovement;
+use App\Models\PalletMovementType;
+use App\Models\StockTransaction;
+use App\Support\Ids;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The operations a daily tracker movement may link (rule 9: picked, never
+ * typed; several may be ticked together): of the movement's customer, of its type's kind (Receipt, Delivery
+ * note, Transfer), in a status the type allows, on the warehouse's side (a
+ * Transfer In: its To warehouse), and without a movement of that type,
+ * warehouse and storage status yet.
+ *
+ * @phpstan-type DocumentRow array{id: string, reference: string, date: string, status: string, other_warehouse_id: string|null}
+ */
+final class PalletDocuments
+{
+    public const LIMIT = 50;
+
+    /**
+     * For the form's picker, newest first; $search matches the number (or the old number).
+     *
+     * @return list<DocumentRow>
+     */
+    public static function candidates(PalletMovementType $type, string $customerId, string $warehouseId, string $storageStatus, string $search = '', ?string $exceptMovementId = null): array
+    {
+        if (! $type->linksDocument() || ! Ids::valid($customerId) || ! Ids::valid($warehouseId)) {
+            return [];
+        }
+
+        $search = trim($search);
+
+        return self::query($type, $customerId, $warehouseId)
+            ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
+                ->where('stock_transaction.doc_no', 'ilike', '%'.addcslashes($search, '%_\\').'%')
+                ->orWhere('stock_transaction.old_doc_no', 'ilike', '%'.addcslashes($search, '%_\\').'%')))
+            ->whereNotExists(fn ($taken) => $taken->from('pallet_movement_operation as po')
+                ->whereColumn('po.transaction_id', 'stock_transaction.id')
+                ->where('po.movement_type', $type->code)
+                ->where('po.warehouse_id', $warehouseId)
+                ->where('po.storage_status', $storageStatus)
+                ->where('po.active', true)
+                ->when($exceptMovementId !== null, fn ($query) => $query->where('po.movement_id', '<>', $exceptMovementId)))
+            ->orderByDesc('stock_transaction.document_date')
+            ->orderByDesc('stock_transaction.id')
+            ->limit(self::LIMIT)
+            ->get()
+            ->map(fn (StockTransaction $row) => self::row($type, $row))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The operation $transactionId when a movement of $type may link it
+     * (customer, warehouse side, status), else null. Taken or not is
+     * takenBy()'s business.
+     *
+     * @return DocumentRow|null
+     */
+    public static function find(PalletMovementType $type, string $customerId, string $warehouseId, ?string $transactionId): ?array
+    {
+        if (! $type->linksDocument() || ! Ids::valid($transactionId) || ! Ids::valid($customerId) || ! Ids::valid($warehouseId)) {
+            return null;
+        }
+
+        $row = self::query($type, $customerId, $warehouseId)->where('stock_transaction.id', $transactionId)->first();
+
+        return $row === null ? null : self::row($type, $row);
+    }
+
+    /** The movement that already links it for this type, warehouse and storage status. */
+    public static function takenBy(string $transactionId, PalletMovementType $type, string $warehouseId, string $storageStatus, ?string $exceptMovementId = null): ?PalletMovement
+    {
+        return PalletMovement::query()
+            ->withoutGlobalScopes()
+            ->active()
+            ->whereIn('id', DB::table('pallet_movement_operation')
+                ->where('transaction_id', $transactionId)
+                ->where('movement_type', $type->code)
+                ->where('warehouse_id', $warehouseId)
+                ->where('storage_status', $storageStatus)
+                ->where('active', true)
+                ->select('movement_id'))
+            ->when($exceptMovementId !== null, fn (Builder $query) => $query->where('id', '<>', $exceptMovementId))
+            ->first();
+    }
+
+    /**
+     * @return Builder<StockTransaction>
+     */
+    private static function query(PalletMovementType $type, string $customerId, string $warehouseId): Builder
+    {
+        return StockTransaction::query()
+            ->where('stock_transaction.transaction_type', $type->document_type)
+            ->where('stock_transaction.customer_id', $customerId)
+            ->where($type->atDestination() ? 'stock_transaction.to_warehouse_id' : 'stock_transaction.warehouse_id', $warehouseId)
+            ->whereIn('stock_transaction.status', $type->statuses())
+            ->select([
+                'stock_transaction.id', 'stock_transaction.doc_no', 'stock_transaction.document_date', 'stock_transaction.status',
+                'stock_transaction.warehouse_id', 'stock_transaction.to_warehouse_id',
+            ]);
+    }
+
+    /**
+     * @return DocumentRow
+     */
+    private static function row(PalletMovementType $type, StockTransaction $row): array
+    {
+        $other = null;
+
+        if ($type->linksTransfer()) {
+            $other = $type->isIn() ? $row->warehouse_id : $row->to_warehouse_id;
+        }
+
+        return [
+            'id' => (string) $row->id,
+            'reference' => (string) $row->doc_no,
+            'date' => substr((string) $row->getRawOriginal('document_date'), 0, 10),
+            'status' => (string) $row->status,
+            'other_warehouse_id' => $other === null ? null : (string) $other,
+        ];
+    }
+}

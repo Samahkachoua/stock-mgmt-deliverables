@@ -44,6 +44,8 @@
 |                  total (the quantity of all stock lines in
 |                  base units, "212 Piece"; what was delivered once delivered);
 |                  default none
+|   list_all_warehouses  the list's Warehouse filter starts on "All my warehouses"
+|                  instead of the user's default warehouse. Default false
 |   hint           available = "Available: N" and quantity may not exceed it;
 |                  in_stock  = "In stock now: N" and no maximum
 |   reasons        reason codes (database enum values) for the `reason` field
@@ -73,6 +75,7 @@ return [
             'header_fields' => [],
             // The Draft receipt it was confirmed from, if any.
             'list_columns' => ['draft'],
+            'list_all_warehouses' => true,
             'line_columns' => ['expiry'],
             'hint' => 'in_stock',
             'line_key' => ['unit', 'expiry'],
@@ -96,6 +99,7 @@ return [
             // The day it was delivered (when its stock left); the Order it was
             // confirmed from, if any, and its branch; the total quantity.
             'list_columns' => ['delivered', 'draft', 'branch', 'total'],
+            'list_all_warehouses' => true,
             'line_columns' => ['expiry_pick'],
             'hint' => 'available',
             'line_key' => ['unit', 'expiry'],

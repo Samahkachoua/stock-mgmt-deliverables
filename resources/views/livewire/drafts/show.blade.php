@@ -18,12 +18,12 @@
                 </x-submit-button>
             @endif
             @if ($canEdit || $editNoteUrl !== null)
-                <a href="{{ $editNoteUrl ?? $kind->route('edit', $draft['reference']) }}" wire:navigate class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg shadow-card hover:bg-card-hover">
+                <a href="{{ $editNoteUrl ?? $kind->route('edit', $draft['reference']) }}" wire:navigate class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-link shadow-card hover:bg-card-hover">
                     <x-icon name="edit" class="text-muted" />
                     {{ __('drafts.actions.edit') }}
                 </a>
             @endif
-            <a href="{{ $kind->route('print', $draft['reference']) }}" target="_blank" rel="noopener" class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg shadow-card hover:bg-card-hover">
+            <a href="{{ $kind->route('print', $draft['reference']) }}" target="_blank" rel="noopener" class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-link shadow-card hover:bg-card-hover">
                 <x-icon name="print" class="text-muted" />
                 {{ __('transactions.details.print') }}
             </a>

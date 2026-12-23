@@ -124,6 +124,12 @@ class ReportPage extends Component
         ])->title($report->title());
     }
 
+    /** The report's own (the Daily sheet: a whole month). */
+    protected function defaultPerPage(): int
+    {
+        return $this->definition()->perPage();
+    }
+
     protected function listStateKey(): string
     {
         return 'reports.'.$this->report;

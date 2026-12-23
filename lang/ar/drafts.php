@@ -50,7 +50,6 @@ return [
     'filters' => [
         'branch' => 'الفرع',
         'all_branches' => 'كل الفروع',
-        'drafts_first' => 'كل الحالات، المسودات أولًا',
         'search_placeholder' => 'ابحث بالمرجع أو العميل أو الفرع…',
     ],
 

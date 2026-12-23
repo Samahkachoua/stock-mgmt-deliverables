@@ -7,6 +7,7 @@ use App\Models\Warehouse;
 use App\Reports\AuditLogReport;
 use App\Reports\Reports;
 use App\Services\Stock\PostingService;
+use App\Services\Stock\ReceivedLine;
 use App\Support\Audit;
 use App\Support\Format;
 use App\Support\StorageStatuses;
@@ -102,7 +103,7 @@ function column(array $rows, string $key): array
 
 // Stock on hand (the Stock page)
 
-it('shows stock on hand in the base unit (no larger-unit column) and nearest expiry, not what is in transit', function () {
+it('shows stock on hand in the base unit (no larger-unit column) and nearest expiry, and what is in transit on the destination row', function () {
     $d = $this->data;
     $here = onScreen($d->admin, $d->beirut, 'stock-on-hand');
 
@@ -113,13 +114,43 @@ it('shows stock on hand in the base unit (no larger-unit column) and nearest exp
         ->and($here['rows'][3])->not->toHaveKey('expiry_status')
         ->and($here['rows'][3]['expiry']['text'])->toBe(Format::date(now()->subDays(2))); // part of it has expired
 
-    // All my warehouses: Tripoli adds its rice; the beans on their way there are not a row.
+    // Beirut sent the beans: they are out of its stock, and not in transit on its row.
+    expect(array_column(array_column($here['rows'], 'transit'), 'value'))->toBe([0, 0, 0, 0]);
+
+    // All my warehouses: Tripoli adds its rice, and a row for the beans on their way
+    // there (In stock 0, In transit 12; not available until received).
     $all = onScreen($d->admin, $d->beirut, 'stock-on-hand', ['warehouse' => 'all']);
     $arriving = collect($all['rows'])->first(fn ($row) => $row['item']['text'] === 'Canned Beans' && $row['warehouse'] === 'Tripoli');
 
+    expect($all['total'])->toBe(6)
+        ->and($arriving['qty']['value'])->toBe(0.0)
+        ->and($arriving['available']['value'])->toBe(0.0)
+        ->and($arriving['transit']['value'])->toBe(12.0)
+        ->and($arriving['transit']['text'])->toBe(Format::qty(12))
+        ->and($arriving['expiry'])->toBe('');
+
+    // Receiving the transfer moves it into Tripoli's stock; the transit is gone.
+    $line = DB::table('stock_transaction_line')->where('transaction_id', $d->transferInTransit->id)->value('id');
+    app(PostingService::class)->receive($d->transferInTransit, [$line => new ReceivedLine('1')], $d->tripoliOperator);
+    $received = collect(onScreen($d->admin, $d->beirut, 'stock-on-hand', ['warehouse' => 'all'])['rows'])
+        ->first(fn ($row) => $row['item']['text'] === 'Canned Beans' && $row['warehouse'] === 'Tripoli');
+
+    expect($received['qty']['value'])->toBe(12.0)
+        ->and($received['transit']['value'])->toBe(0);
+});
+
+it('puts a cancelled transfer back in the source and out of transit', function () {
+    $d = $this->data;
+    app(PostingService::class)->cancel($d->transferInTransit, $d->admin, 'Truck did not leave');
+
+    $all = onScreen($d->admin, $d->beirut, 'stock-on-hand', ['warehouse' => 'all']);
+    $beans = collect($all['rows'])->filter(fn ($row) => $row['item']['text'] === 'Canned Beans')->values();
+
     expect($all['total'])->toBe(5)
-        ->and($arriving)->toBeNull()
-        ->and($all['rows'][0])->not->toHaveKey('in_transit');
+        ->and($beans)->toHaveCount(1)
+        ->and($beans[0]['warehouse'])->toBe('Beirut Main')
+        ->and($beans[0]['qty']['value'])->toBe(40.0)
+        ->and($beans[0]['transit']['value'])->toBe(0);
 });
 
 it('adds up quantity, reserved and available of every matching row in the stock footer', function () {
@@ -131,7 +162,11 @@ it('adds up quantity, reserved and available of every matching row in the stock 
     expect($totals['rows'])->toBe(4)
         ->and($totals['qty'])->toBe((float) $rows->sum(fn ($row) => $row['qty']['value']))
         ->and($totals['reserved'])->toBe((float) $rows->sum(fn ($row) => $row['reserved']['value']))
-        ->and($totals['available'])->toBe((float) $rows->sum(fn ($row) => $row['available']['value']));
+        ->and($totals['available'])->toBe((float) $rows->sum(fn ($row) => $row['available']['value']))
+        ->and($totals['transit'])->toBe((float) $rows->sum(fn ($row) => $row['transit']['value']));
+
+    // Every warehouse: the beans arriving in Tripoli are in the footer's In transit.
+    expect(reportPage($d->admin, $d->beirut, 'stock-on-hand', ['warehouse' => 'all'])->call('loadRows')->viewData('totals')['transit'])->toBe(12.0);
 
     $page->assertSee(trans_choice('reports.stock_on_hand.footer_total', 4, ['count' => Format::qty(4)]));
 });
@@ -155,8 +190,8 @@ it('keeps the stock of other warehouses and customers out, on screen and in the 
         ->and(exported($user, $warehouse, 'stock-on-hand', $filters))->toHaveCount($expected);
 })->with([
     'Beirut manager, all warehouses' => ['beirutManager', 'beirut', ['warehouse' => 'all'], 4],
-    'Tripoli operator' => ['tripoliOperator', 'tripoli', [], 1], // the beans on their way there are not stock yet
-    'Tripoli operator asking for Beirut' => ['tripoliOperator', 'tripoli', ['warehouse' => 'BEIRUT'], 1],
+    'Tripoli operator' => ['tripoliOperator', 'tripoli', [], 2], // rice, and the beans on their way there
+    'Tripoli operator asking for Beirut' => ['tripoliOperator', 'tripoli', ['warehouse' => 'BEIRUT'], 2],
     'Acme’s portal login' => ['acmePortal', 'beirut', ['warehouse' => 'all'], 3],
 ]);
 

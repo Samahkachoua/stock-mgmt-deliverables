@@ -1,19 +1,18 @@
 {{--
-    Search plus optional Warehouse / Customer / Trip type / Driver / Branch / Status / Storage / Date from + Date to / Direction filters
-    for a Livewire list. Binds to the component's `search`, `warehouse`, `customer`, `type`, `driver`, `branch`, `status`,
+    Search plus optional Warehouse / Customer / Trip type / Driver / Branch / Storage / Date from + Date to / Direction filters
+    for a Livewire list (statuses are tabs above it: x-status-tabs). Binds to the component's `search`, `warehouse`, `customer`, `type`, `driver`, `branch`,
     `storage`, `dateFrom`, `dateTo` and `direction` properties and calls `resetFilters()`.
     Leave a filter's prop out to hide it.
-    <x-filters-bar :customers="[id => name]" :statuses="[code => label]" dates :date-error="$dateError" :search-placeholder="..." />
+    <x-filters-bar :customers="[id => name]" dates :date-error="$dateError" :search-placeholder="..." />
     `dates` shows the two date pickers (x-date-range); `date-error` outlines them in red;
     `date-from-label` / `date-to-label` name them (e.g. "Delivery date from").
     `delivered-dates` adds "Delivered from" / "Delivered to" (`deliveredFrom`, `deliveredTo`); `delivered-error` outlines them.
-    `all-statuses` relabels the status filter's default option (e.g. "All statuses, pending first").
 
     Layout (CLAUDE.md "Responsive layout"): the filters first, with equal widths,
     4 per row on desktop and 2 on tablet; then the toolbar right above the table:
-    "Rows per page" (x-per-page), search and "Clear filters" at the start,
-    Columns, Excel and PDF at the end
-    (`columns` + `list`, `exportable`). On a phone the filters sit behind a
+    search and "Clear filters" at the start, "Rows per page", Columns, Excel
+    and PDF at the end (x-list-tools;
+    `columns` + `list`, `exportable`). On a phone the filters sit behind a
     "Filters · 2" button next to the search, in a panel with "Apply" and "Clear filters".
 --}}
 @props([
@@ -24,7 +23,8 @@
     'drivers' => null,
     // Trips (`type`): what a trip carries, trip type => label.
     'tripTypes' => null,
-    'statuses' => null,
+    // Daily tracker (`type`): movement type => label.
+    'movementTypes' => null,
     // Item storage status (`storage`): code => label, App\Reports\Filter::NO_STORAGE for "Not set".
     'storages' => null,
     // Notifications page (`group`): group => label.
@@ -39,7 +39,6 @@
     'deliveredError' => false,
     'directions' => null,
     'searchPlaceholder' => '',
-    'allStatuses' => null,
     // The toolbar's end side: the Columns menu (x-list-columns) and Excel / PDF.
     'columns' => null,
     'list' => null,
@@ -55,9 +54,9 @@
         $customers === null ? null : $select('customer', 'keyboard_arrow_down', __('transactions.filters.customer'), ['' => __('transactions.filters.all_customers')] + $customers),
         $groups === null ? null : $select('group', 'keyboard_arrow_down', __('notifications.filters.group'), ['' => __('notifications.filters.all_groups')] + $groups),
         $tripTypes === null ? null : $select('type', 'keyboard_arrow_down', __('trips.fields.type'), ['' => __('trips.filters.all_types')] + $tripTypes),
+        $movementTypes === null ? null : $select('type', 'keyboard_arrow_down', __('tracker.fields.type'), ['' => __('tracker.filters.all_types')] + $movementTypes),
         $drivers === null ? null : $select('driver', 'keyboard_arrow_down', __('trips.filters.driver'), ['' => __('trips.filters.all_drivers')] + $drivers),
         $branches === null ? null : $select('branch', 'keyboard_arrow_down', __('drafts.filters.branch'), ['' => __('drafts.filters.all_branches')] + $branches),
-        $statuses === null ? null : $select('status', 'keyboard_arrow_down', __('transactions.filters.status'), ['' => $allStatuses ?? __('transactions.filters.all_statuses')] + $statuses),
         $storages === null ? null : $select('storage', 'keyboard_arrow_down', __('reports.filters.storage_status'), ['' => __('reports.filters.all_storage')] + $storages),
     ]);
     $after = array_filter([
@@ -65,13 +64,13 @@
     ]);
     $models = [...array_column($before, 'id'), ...($dates ? ['dateFrom', 'dateTo'] : []), ...($deliveredDates ? ['deliveredFrom', 'deliveredTo'] : []), ...array_column($after, 'id')];
     $counted = array_values(array_diff($models, ['warehouse']));
-    $button = 'flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-fg hover:bg-card-hover';
-    // "Clear filters": a light button in the brand blue (solid blue is kept for the main action).
-    $clear = 'flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-link hover:bg-brand-soft';
+    $button = 'flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-link hover:bg-card-hover';
+    // "Clear filters": a light button in the highlight blue (solid blue is kept for the main action).
+    $clear = 'flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-highlight hover:bg-brand-soft';
 @endphp
 
 <div
-    {{-- Straight on the page (no card): the fields' own borders frame them. --}}
+    {{-- No card of its own: on a list it sits in the list's card (x-list-card), above the table. --}}
     {{ $attributes->class('flex flex-col gap-3 print:hidden') }}
     role="search"
     data-filters-bar
@@ -144,7 +143,7 @@
             @endif
 
             <div class="flex gap-3 md:hidden">
-                <button type="button" wire:click="resetFilters" x-on:click="panel = false" class="{{ $button }} flex-1">
+                <button type="button" wire:click="resetFilters" x-on:click="panel = false" class="{{ $clear }} flex-1">
                     {{ __('transactions.filters.reset') }}
                 </button>
                 <button type="button" data-filters-apply x-on:click="panel = false" class="flex h-control flex-1 items-center justify-center rounded-lg bg-brand px-3 text-body font-semibold text-on-brand hover:bg-brand-hover">
@@ -154,10 +153,8 @@
         </div>
     @endif
 
-    {{-- Toolbar, right above the table: search and "Clear filters" | Columns, Excel, PDF. --}}
+    {{-- Toolbar, right above the table: search and "Clear filters" | Rows per page, Columns, Excel, PDF. --}}
     <div data-list-toolbar class="flex flex-wrap items-center gap-3">
-        <x-per-page />
-
         <div class="relative min-w-0 flex-1 basis-48 md:max-w-sm">
             <x-input-spinner target="search" />
             <label for="filter-search" class="sr-only">{{ __('transactions.filters.search') }}</label>
@@ -178,14 +175,8 @@
             <span @class(['max-md:sr-only' => $models === []])>{{ __('transactions.filters.reset') }}</span>
         </button>
 
-        @if (($columns !== null && $list !== null) || $exportable)
-            {{-- Phone: a row of its own under the search, buttons sharing the width. --}}
-            <div class="ms-auto flex flex-wrap items-center gap-2 max-md:w-full max-md:[&>*]:flex-1">
-                @if ($columns !== null && $list !== null)
-                    <x-list-columns :columns="$columns" :list="$list" />
-                @endif
-                <x-report.export-buttons :exportable="$exportable" />
-            </div>
+        @if (($columns !== null && $list !== null) || $exportable || method_exists($__livewire ?? '', 'perPageOptions'))
+            <x-list-tools :columns="$columns" :list="$list" :exportable="$exportable" />
         @endif
     </div>
 </div>

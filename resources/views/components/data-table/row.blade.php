@@ -12,7 +12,7 @@
 
 @php($target = 'inline-grid size-7 place-items-center rounded-md text-muted after:absolute after:inset-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40')
 
-<tr @if ($continued) data-card-row="continued" @endif {{ $attributes->class('relative h-row hover:bg-surface focus-within:bg-surface') }}>
+<tr @if ($continued) data-card-row="continued" @endif {{ $attributes->class('relative h-row hover:bg-row-hover focus-within:bg-row-hover') }}>
     {{ $slot }}
     @if ($continued)
         @if ($href)

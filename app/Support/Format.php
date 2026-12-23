@@ -133,6 +133,12 @@ final class Format
         return $date ? Carbon::instance($date)->locale(app()->getLocale())->isoFormat('D MMM YYYY') : '';
     }
 
+    /** "November 2026". */
+    public static function month(DateTimeInterface $date): string
+    {
+        return Carbon::instance($date)->locale(app()->getLocale())->translatedFormat('F Y');
+    }
+
     /**
      * A moment (stored in UTC) as the clock showed it in the company's time
      * zone (Settings › General), whatever time zone $date carries.

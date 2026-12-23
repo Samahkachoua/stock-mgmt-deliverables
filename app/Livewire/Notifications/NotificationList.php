@@ -8,10 +8,12 @@ use App\Livewire\Concerns\WithPerPage;
 use App\Models\User;
 use App\Support\CompanyTime;
 use App\Support\DateRange;
+use App\Support\Lists\StatusTabs;
 use App\Support\Notifications\NotificationView;
 use App\Support\Notifications\Notifier;
 use App\Support\Notify;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
@@ -33,6 +35,9 @@ class NotificationList extends Component
 
     /** Read states of the status filter. */
     public const STATES = ['unread', 'read', 'closed'];
+
+    /** Tab icons per read state. */
+    private const TAB_ICONS = ['' => 'notifications', 'unread' => 'mail', 'read' => 'visibility', 'closed' => 'check_circle'];
 
     public string $search = '';
 
@@ -106,23 +111,56 @@ class NotificationList extends Component
         $dates = $this->dates();
 
         return view('livewire.notifications.list', [
-            'rows' => $this->rowsOnceLoaded(fn () => $this->pageInRange(fn () => NotificationView::query($user->id)
-                ->when(trim($this->search) !== '', fn ($query) => $query->where('n.params->reference', 'ilike', '%'.addcslashes(trim($this->search), '%_\\').'%'))
-                ->when($this->group === 'approvals', fn ($query) => $query->where('n.event', 'like', 'approval.%'))
-                ->when($this->group === 'orders', fn ($query) => $query->where('n.event', 'like', 'draft.%')->where('n.params->type', 'OUT'))
-                ->when($this->group === 'draft_receipts', fn ($query) => $query->where('n.event', 'like', 'draft.%')->where('n.params->type', 'IN'))
+            'rows' => $this->rowsOnceLoaded(fn () => $this->pageInRange(fn () => $this->filtered($user, $dates)
                 ->when($this->status === 'unread', fn ($query) => $query->whereNull('n.read_at')->whereNull('n.resolved_at'))
                 ->when($this->status === 'read', fn ($query) => $query->whereNotNull('n.read_at')->whereNull('n.resolved_at'))
                 ->when($this->status === 'closed', fn ($query) => $query->whereNotNull('n.resolved_at'))
-                ->when(! $dates->invalid(), fn ($query) => $dates->whereInstant($query, 'n.updated_at', CompanyTime::zone()))
                 ->paginate($this->rowsPerPage())
                 ->through(fn (object $row) => NotificationView::present($row)))),
             'groups' => collect(NotificationView::GROUPS)->mapWithKeys(fn (string $group) => [$group => __('notifications.groups.'.$group)])->all(),
-            'statuses' => collect(self::STATES)->mapWithKeys(fn (string $state) => [$state => __('notifications.states.'.$state)])->all(),
+            // New / Read / Done: tabs above the table instead of a Status dropdown.
+            'tabs' => array_map(
+                fn (array $tab) => $tab + ['icon' => self::TAB_ICONS[$tab['key']] ?? 'notifications'],
+                StatusTabs::make(
+                    collect(self::STATES)->mapWithKeys(fn (string $state) => [$state => __('notifications.states.'.$state)])->all(),
+                    ['unread' => 'transit', 'read' => 'cancelled', 'closed' => 'completed'],
+                    $this->rowsLoaded ? $this->stateCounts($user, $dates) : null,
+                    __('notifications.states.all'),
+                ),
+            ),
             'dateError' => $dates->invalid(),
             'unread' => NotificationView::unreadCount($user->id),
             'keepDays' => Notifier::KEEP_DAYS,
         ])->title(__('notifications.title'));
+    }
+
+    /**
+     * The user's notifications matching every filter but the read state.
+     */
+    private function filtered(User $user, DateRange $dates): Builder
+    {
+        return NotificationView::query($user->id)
+            ->when(trim($this->search) !== '', fn ($query) => $query->where('n.params->reference', 'ilike', '%'.addcslashes(trim($this->search), '%_\\').'%'))
+            ->when($this->group === 'approvals', fn ($query) => $query->where('n.event', 'like', 'approval.%'))
+            ->when($this->group === 'orders', fn ($query) => $query->where('n.event', 'like', 'draft.%')->where('n.params->type', 'OUT'))
+            ->when($this->group === 'draft_receipts', fn ($query) => $query->where('n.event', 'like', 'draft.%')->where('n.params->type', 'IN'))
+            ->when(! $dates->invalid(), fn ($query) => $dates->whereInstant($query, 'n.updated_at', CompanyTime::zone()));
+    }
+
+    /**
+     * The tabs' counts, per read state (STATES).
+     *
+     * @return array<string, int>
+     */
+    private function stateCounts(User $user, DateRange $dates): array
+    {
+        $row = $this->filtered($user, $dates)->reorder()->select(DB::raw(<<<'SQL'
+            count(*) filter (where n.read_at is null and n.resolved_at is null) as unread,
+            count(*) filter (where n.read_at is not null and n.resolved_at is null) as read,
+            count(*) filter (where n.resolved_at is not null) as closed
+            SQL))->first();
+
+        return collect(self::STATES)->mapWithKeys(fn (string $state) => [$state => (int) ($row->{$state} ?? 0)])->all();
     }
 
     private function dates(): DateRange

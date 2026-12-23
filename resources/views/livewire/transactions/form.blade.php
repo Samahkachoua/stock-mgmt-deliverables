@@ -60,7 +60,7 @@
                                 <button type="button" wire:click="confirmCustomerChange" class="h-control rounded-lg bg-brand px-4 text-body font-semibold text-on-brand hover:bg-brand-hover">
                                     {{ __('transactions.form.change_customer_confirm') }}
                                 </button>
-                                <button type="button" wire:click="keepCustomer" class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg hover:bg-card-hover">
+                                <button type="button" wire:click="keepCustomer" class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-link hover:bg-card-hover">
                                     {{ __('transactions.form.change_customer_keep', ['customer' => $customers[$customerId] ?? '']) }}
                                 </button>
                             </div>
@@ -102,7 +102,7 @@
                                     <button type="button" wire:click="confirmWarehouseChange" class="h-control rounded-lg bg-brand px-4 text-body font-semibold text-on-brand hover:bg-brand-hover">
                                         {{ __('transactions.form.change_warehouse_confirm') }}
                                     </button>
-                                    <button type="button" wire:click="keepWarehouse" class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg hover:bg-card-hover">
+                                    <button type="button" wire:click="keepWarehouse" class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-link hover:bg-card-hover">
                                         {{ __('transactions.form.change_warehouse_keep', ['warehouse' => $warehouseOptions[$warehouseId] ?? '']) }}
                                     </button>
                                 </div>
@@ -536,7 +536,7 @@
                 @endif
             </div>
             <div class="flex items-center gap-3">
-                <a href="{{ $ui->route() }}" wire:navigate class="flex h-control shrink-0 items-center rounded-lg px-4 text-body font-semibold text-fg hover:bg-card-hover">
+                <a href="{{ $ui->route() }}" wire:navigate class="flex h-control shrink-0 items-center rounded-lg px-4 text-body font-semibold text-link hover:bg-card-hover">
                     {{ __('transactions.form.cancel') }}
                 </a>
                 <x-submit-button

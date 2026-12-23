@@ -34,12 +34,16 @@ final class Reports
         // Trips and drivers.
         TripCostReport::class,
         NotesWithoutTripReport::class,
+        // Daily tracker (pallets).
+        DailyTrackerReport::class,
+        TrackerMonthlyReport::class,
+        TrackerTransfersReport::class,
         AuditLogReport::class,
         LoginHistoryReport::class,
     ];
 
     /** Sections of the Reports page, in order (Report::group(), reports.groups.*). */
-    public const GROUPS = ['stock', 'exceptions', 'operations', 'trips', 'security'];
+    public const GROUPS = ['stock', 'exceptions', 'operations', 'trips', 'tracker', 'security'];
 
     /**
      * The listed reports by section, in GROUPS order; a section with nothing

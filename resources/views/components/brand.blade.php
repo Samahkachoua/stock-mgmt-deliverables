@@ -2,11 +2,12 @@
 
 {{--
     Logo block. The ETLS logo reads on light and dark backgrounds, so one image serves both themes.
-    `compact` is the sidebar: the ETLS mark; on a tablet (icons only) the parcel icon.
+    `compact` is the sidebar: the ETLS mark; on a tablet (icons only) the parcel icon, on a white
+    plate in both themes (the logo's blue can't be read on the navy).
     Otherwise (login) the full logo with the Arabic and English company names.
 --}}
 @if ($compact)
-    <div {{ $attributes->class(['flex min-w-0 items-center']) }}>
+    <div {{ $attributes->class(['flex min-w-0 shrink-0 items-center rounded-lg bg-logo-plate px-2 py-1 md:px-1 md:py-0.5 xl:px-2 xl:py-1 xl:collapsed:px-1 md:max-xl:expanded:px-2 md:max-xl:expanded:py-1']) }}>
         <img
             src="{{ asset('images/brand/etl-mark.png') }}"
             srcset="{{ asset('images/brand/etl-mark@2x.png') }} 2x"

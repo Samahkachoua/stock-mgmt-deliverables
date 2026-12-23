@@ -120,6 +120,25 @@ final class Documents
     }
 
     /**
+     * The status tabs' counts: documents matching every filter but the status,
+     * per transaction_status.code (x-status-tabs).
+     *
+     * @param  list<string>  $warehouseIds
+     * @param  array{search?: string, customer?: string, branch?: string, status?: string, dates?: DateRange, delivered?: DateRange, direction?: string}  $filters
+     * @return array<string, int>
+     */
+    public static function statusCounts(TypeUi $type, array $warehouseIds, array $filters): array
+    {
+        return self::filtered($type, $warehouseIds, ['status' => ''] + $filters)
+            ->toBase()
+            ->groupBy('stock_transaction.status')
+            ->selectRaw('stock_transaction.status, count(*) as total')
+            ->pluck('total', 'status')
+            ->map(fn ($total) => (int) $total)
+            ->all();
+    }
+
+    /**
      * The documents the list shows, before columns and order: type, warehouses,
      * search, customer, status and dates. Shared by the page and its total.
      *
@@ -195,13 +214,13 @@ final class Documents
             },
             // A Delivery note's only date is the Order's delivery date: say so.
             ['label' => __($ui->deliverySteps() ? 'deliveries.details.delivery_date' : 'transactions.details.date'), 'value' => Format::date($document['date']), 'icon' => 'calendar_today'],
-            // A printed delivery note names the Order it came from, first of the details (on screen: with the bookkeeping rows below).
-            ...($print && $ui->deliverySteps() ? [['label' => __('transactions.details.from_order'), 'value' => $document['draft'] ?? null, 'ltr' => true]] : []),
+            // A printed delivery note names the Order it came from, under its own number (on screen: with the bookkeeping rows below).
+            ...($print && $ui->deliverySteps() ? [['label' => __('transactions.details.from_order'), 'value' => $document['draft'] ?? null, 'ltr' => true, 'key' => 'source']] : []),
             ...($ui->dispatchReceive() && $document['dispatched_at'] ? [['label' => __('transfers.details.dispatched_on'), 'value' => Format::dateTime($document['dispatched_at'])]] : []),
             ...($ui->dispatchReceive() && $document['received_at'] ? [['label' => __('transfers.details.received_on'), 'value' => Format::dateTime($document['received_at'])]] : []),
-            // Delivery notes: when it left and arrived.
-            ...($ui->deliverySteps() && $document['dispatched_at'] ? [['label' => __('deliveries.details.dispatched_on'), 'value' => Format::dateTime($document['dispatched_at'])]] : []),
-            ...($ui->deliverySteps() && $document['delivered_at'] ? [['label' => __('deliveries.details.delivered_on'), 'value' => Format::dateTime($document['delivered_at'])]] : []),
+            // Delivery notes: when it left and arrived (on screen only, not on paper).
+            ...(! $print && $ui->deliverySteps() && $document['dispatched_at'] ? [['label' => __('deliveries.details.dispatched_on'), 'value' => Format::dateTime($document['dispatched_at'])]] : []),
+            ...(! $print && $ui->deliverySteps() && $document['delivered_at'] ? [['label' => __('deliveries.details.delivered_on'), 'value' => Format::dateTime($document['delivered_at'])]] : []),
             ...($ui->hasHeaderField('reason') && $document['reason'] ? [['label' => __('transactions.details.reason'), 'value' => __('transactions.reasons.'.$document['reason'])]] : []),
             ...($decision ? [['label' => __($decision['approved'] ? 'stock.approval.approved_by' : 'stock.approval.rejected_by'), 'value' => $decision['by']]] : []),
             ...($decision['reason'] ?? null ? [['label' => __('stock.approval.rejection_reason'), 'value' => $decision['reason']]] : []),

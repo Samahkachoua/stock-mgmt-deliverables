@@ -1,16 +1,18 @@
 <?php
 
 /*
- * "Rows per page" under every list (App\Livewire\Concerns\WithPerPage and
- * x-data-table.pagination): remembered per list in the session, back to page 1
+ * "Rows per page" of every list (App\Livewire\Concerns\WithPerPage and
+ * x-per-page): remembered per list in the session, back to page 1
  * on a change, only the offered sizes, exports still take every row.
  */
 
 use App\Livewire\Drafts\DraftList;
 use App\Livewire\Imports\ImportList;
 use App\Livewire\Items\ItemList;
+use App\Livewire\Pallets\MonthClose;
 use App\Livewire\Reports\ReportPage;
 use App\Livewire\Settings\Units;
+use App\Livewire\Settings\Users;
 use App\Livewire\Stock\StockPage;
 use App\Livewire\Transactions\TransactionList;
 use App\Support\ListState;
@@ -102,11 +104,11 @@ it('does not carry a size over to another user in the same session', function ()
     expect(Livewire::actingAs($other)->test(DraftList::class, ['type' => 'OUT'])->get('perPage'))->toBe(8);
 });
 
-it('sits at the start of the toolbar, before the search, not under the table', function () {
-    ordersList()->assertSeeHtmlInOrder(['data-list-toolbar', 'data-per-page', 'id="filter-search"', 'data-clear-filters', 'data-list']);
+it('sits in the toolbar, just before the Columns button', function () {
+    ordersList()->assertSeeHtmlInOrder(['data-list-toolbar', 'id="filter-search"', 'data-clear-filters', 'data-per-page', 'data-columns-button', '<table data-list']);
 
     Livewire::actingAs($this->stock->user)->test(ReportPage::class, ['report' => 'stock-card'])
-        ->assertSeeHtmlInOrder(['data-list-toolbar', 'data-per-page', 'report-filter-search', 'data-clear-filters']);
+        ->assertSeeHtmlInOrder(['data-list-toolbar', 'report-filter-search', 'data-clear-filters', 'data-per-page', 'data-columns-button']);
 });
 
 it('still exports every filtered row, whatever the page size', function () {
@@ -136,3 +138,25 @@ it('works on every kind of list', function (string $component, array $params, st
     'report' => [ReportPage::class, ['report' => 'stock-card'], 'rows'],
     'stock' => [StockPage::class, ['report' => 'stock-on-hand'], 'rows'],
 ]);
+
+it('pages the users list', function () {
+    $admin = userWithRole('ADMIN', $this->stock->warehouse);
+    collect(range(1, 12))->each(fn () => userWithRole('ADMIN', $this->stock->warehouse));
+
+    $list = Livewire::actingAs($admin)->test(Users::class)->assertSeeHtml('data-per-page');
+    expect($list->instance()->users()->count())->toBe(10);
+
+    // Also while a user's form is open.
+    $list->call('nextPage')->call('edit', $admin->id)->set('perPage', 25)->assertHasNoErrors();
+    expect($list->instance()->users()->currentPage())->toBe(1)
+        ->and($list->instance()->users()->count())->toBe($list->instance()->users()->total())
+        ->and(ListState::perPage('settings.users'))->toBe(25);
+});
+
+it('pages the months of Month close', function () {
+    $list = Livewire::actingAs(userWithRole('ADMIN', $this->stock->warehouse))->test(MonthClose::class)->assertSeeHtml('data-per-page');
+    expect($list->viewData('rows')->perPage())->toBe(12);
+
+    $list->set('perPage', 25);
+    expect($list->viewData('rows')->perPage())->toBe(25);
+});

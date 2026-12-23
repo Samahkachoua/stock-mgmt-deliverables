@@ -145,10 +145,9 @@ class Home extends Component
                 'canSearch' => $user->hasPermission('stock.view'),
                 'canByExpiry' => Gate::allows('report.stock_by_expiry.view'),
                 'recentSearches' => $this->recentSearches(),
-                'snapshot' => $home->snapshot(),
+                'snapshot' => $snapshot = $home->snapshot(),
+                'figures' => $home->figures($snapshot),
                 'soonest' => $home->soonest(),
-                'openOrders' => $home->openOrders(),
-                'orders' => $home->orders(),
             ])->title(__('home.page_title'));
         }
 

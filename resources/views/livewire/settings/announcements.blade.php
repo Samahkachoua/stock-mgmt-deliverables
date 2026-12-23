@@ -12,7 +12,7 @@
 @endphp
 
 <x-settings.layout>
-    <div class="flex flex-col gap-section">
+    <x-list-card>
         <x-master-data.header
             :heading="__('announcements.heading')"
             :description="__('announcements.description')"
@@ -143,6 +143,8 @@
             ]);
         @endphp
 
+        <x-status-tabs :tabs="$tabs" :current="$status" />
+
         <x-filters-bar :search-placeholder="__('announcements.search')" :columns="$columns" list="settings-announcements" exportable />
 
         <x-data-table
@@ -150,11 +152,11 @@
             :paginator="$rows"
             :loading="! $rowsLoaded"
             loading-target="search, resetFilters, gotoPage, nextPage, previousPage, loadRows, save"
-            :empty-title="$search !== '' ? __('transactions.list.no_matches_title') : __('announcements.empty_title')"
-            :empty-body="$search !== '' ? __('transactions.list.no_matches_body') : ($canAdd ? __('announcements.empty') : __('announcements.empty_read_only'))"
+            :empty-title="($search !== '' || $status !== '') ? __('transactions.list.no_matches_title') : __('announcements.empty_title')"
+            :empty-body="($search !== '' || $status !== '') ? __('transactions.list.no_matches_body') : ($canAdd ? __('announcements.empty') : __('announcements.empty_read_only'))"
         >
             <x-slot:empty-action>
-                @if ($search !== '')
+                @if ($search !== '' || $status !== '')
                     <x-empty-action action="resetFilters" icon="filter_alt_off" :label="__('transactions.filters.reset')" />
                 @elseif ($canAdd)
                     <x-empty-action action="add" icon="add" :label="__('announcements.add')" primary />
@@ -198,7 +200,7 @@
                 </x-data-table.row>
             @endforeach
         </x-data-table>
-    </div>
+    </x-list-card>
 
     <x-confirm-modal :confirm="$confirm" />
 </x-settings.layout>

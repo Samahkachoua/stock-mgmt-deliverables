@@ -1,6 +1,6 @@
 {{--
-    "Rows per page" dropdown at the start of a list's toolbar, before the search
-    (x-filters-bar, x-report.filters). Shows itself only for a Livewire component
+    "Rows per page" dropdown in a list's toolbar, just before the Columns button
+    (x-list-tools). Shows itself only for a Livewire component
     using App\Livewire\Concerns\WithPerPage; bound to its `perPage`.
     Narrow, with a little room between the number and the arrow.
 --}}

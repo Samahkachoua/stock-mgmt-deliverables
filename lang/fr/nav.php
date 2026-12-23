@@ -19,6 +19,7 @@ return [
         'inbound' => 'Entrées',
         'outbound' => 'Sorties',
         'inventory' => 'Stock',
+        'tracker' => 'Suivi journalier',
         'setup' => 'Configuration',
     ],
 ];

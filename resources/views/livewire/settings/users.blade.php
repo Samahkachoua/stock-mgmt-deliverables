@@ -2,7 +2,7 @@
     <section class="rounded-xl border border-default bg-card shadow-card">
         <div class="flex flex-wrap items-start justify-between gap-4 p-card">
             <div>
-                <h2 class="text-h2 font-semibold text-fg">{{ __('settings.users.heading') }}</h2>
+                <x-section-title>{{ __('settings.users.heading') }}</x-section-title>
                 <p class="mt-1 text-body text-muted">{{ __('settings.users.description') }}</p>
             </div>
 
@@ -164,13 +164,13 @@
                             wire:click="sendResetLink('{{ $editing }}')"
                             wire:loading.attr="disabled"
                             wire:target="sendResetLink"
-                            class="me-auto inline-flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg hover:bg-card-hover disabled:opacity-50"
+                            class="me-auto inline-flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-link hover:bg-card-hover disabled:opacity-50"
                         >
                             <x-icon name="mail" class="size-4" />
                             {{ __('settings.users.send_reset_link') }}
                         </button>
                     @endif
-                    <button type="button" wire:click="cancel" class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg hover:bg-card-hover">
+                    <button type="button" wire:click="cancel" class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-link hover:bg-card-hover">
                         {{ __('settings.cancel') }}
                     </button>
                     <x-submit-button target="save" icon="check" :disabled="$errors->any()" class="min-w-30">
@@ -180,8 +180,15 @@
             </form>
         @endif
 
-        <div class="relative overflow-x-auto border-t border-default">
-            <table class="cards w-full text-table xl:min-w-[760px]">
+        <x-status-tabs :tabs="$tabs" :current="$status" class="mx-card mb-3" />
+
+        <div data-list-toolbar class="flex px-card pb-3 print:hidden">
+            <x-per-page class="ms-auto" />
+        </div>
+
+        <x-table-loading target="perPage, gotoPage, nextPage, previousPage" class="border-t border-default">
+        <div class="relative overflow-x-auto">
+            <table data-striped class="cards w-full text-table xl:min-w-[760px]">
                 <thead>
                     <tr class="h-thead border-b border-default bg-card text-table font-semibold text-fg">
                         <th scope="col" class="px-edge text-start">{{ __('settings.users.name') }}</th>
@@ -193,7 +200,7 @@
                 </thead>
                 <tbody class="divide-y divide-default">
                     @foreach ($this->users as $user)
-                        <tr wire:key="user-{{ $user->id }}" class="h-13 hover:bg-surface">
+                        <tr wire:key="user-{{ $user->id }}" class="h-13 hover:bg-row-hover">
                             <td data-card="title" class="px-edge py-cell-y">
                                 <div class="font-semibold text-fg">{{ $user->full_name }}</div>
                                 <div class="text-muted"><span dir="ltr">{{ $user->email }}</span></div>
@@ -253,6 +260,8 @@
                 </tbody>
             </table>
         </div>
+        <x-data-table.pagination :paginator="$this->users" />
+        </x-table-loading>
     </section>
 
     <x-confirm-modal :confirm="$confirm" />

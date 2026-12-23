@@ -277,6 +277,65 @@ them so users get a clear, translated message instead of a raw DB error.
     `fn_apply_balance` refuses any OUT that would ("Reserved stock blocked").
     A Delivery note's stock leaves on the day it is delivered (`delivered_at`).
 
+## Daily tracker (pallet movements)
+Shown as **Daily tracker** (ar المتابعة اليومية, fr Suivi journalier; `lang/*/tracker.php`),
+one row a **Movement**; code and tables say `pallet_*`, permissions `pallet.*`
+(module `PALLET`, Roles section `tracker`). Separate from item stock: it never
+touches `stock_movement` / `stock_balance`.
+- A balance belongs to a **scope** = warehouse + customer + storage status
+  (`App\Support\Pallets\PalletScope`; statuses from `storage_status`).
+- Every write goes through `App\Services\Pallets\PalletLedgerService` (one
+  transaction, scope lock `fn_pallet_lock`, then `fn_pallet_recalc` from the
+  earliest day touched). Never write `pallet_movement`, `pallet_day` or
+  `pallet_month_close` anywhere else. Read balances with `App\Support\Pallets\PalletLedger`.
+- Types are data (`pallet_movement_type`, `PalletMovementTypes`): Opening,
+  Receipt, Transfer in, Delivery, Transfer out, Adjustment +/−. A movement
+  links one or more existing operations ticked from `PalletDocuments` (type,
+  customer, warehouse side, allowed statuses) in `pallet_movement_operation`;
+  several ticked together share one total (three Delivery notes on one truck).
+  Each operation is linked once per type + warehouse + storage status
+  (`uq_pallet_movement_doc`), transfers ticked together share their other
+  warehouse, and a linking movement has at least one operation
+  (`trg_check_pallet_operations`, deferred; the service checks it at once).
+  Only imported history may keep a number as text.
+- Only **pallets** make the balance; boxes (shown "Boxes", column `loose_boxes`), pieces, CBM, wrapped,
+  handled-only pallets and overtime are recorded and totalled. A movement needs
+  pallets or loose boxes; the extras never come alone.
+- `pallet_day` keeps each day's opening / in / out / adjusted / closing (days with
+  movements only; a day without keeps the last closing). Same-day in and out net out;
+  no day may end below 0 (`PalletBalanceNegative`; `availableOn()` = lowest closing from that day on).
+- Each scope starts with one **Opening** movement (its first; 0 for a new customer;
+  shown as Opening, never as In). No movement before it. Later months open on the
+  previous closing (never stored). Corrections are adjustments entered as a count.
+- Month close is per warehouse (`closeMonth` / `reopenMonth`, `trg_pallet_period_lock`):
+  months close in order, only after they end; only the latest closed month reopens (with a reason).
+  A closed month also locks every month before it (`isClosed()`), even one never closed: a
+  movement there would carry into the closed figures.
+- Reports (group `tracker`): Daily sheet (`daily-tracker`: one customer + warehouse +
+  storage status + month, a row per day), Monthly summary (`tracker-monthly`; a row
+  opens its Daily sheet) and Unmatched transfers (`tracker-transfers`, from
+  `TransferMatch::unmatched()`, shown to both warehouses; transfers counted together
+  on either side are compared as one group, `TransferMatch::groups()`). Figures come from
+  `App\Support\Pallets\PalletFigures` (`days()`, `months()`), which billing should use
+  too: peak = highest daily closing, average = every day's closing (quiet days too,
+  until today), `pallet_days` = closings added up. `Filter::month()` is their month filter.
+- Dates are calendar days in the company time zone: compare `toDateString()`, never instants.
+- Movements are soft-deleted with a reason; create / update / delete / close / reopen are audited.
+- Screens (`App\Livewire\Pallets`, `livewire.pallets.*`, queries in
+  `App\Support\Pallets\PalletMovements`, sidebar section "Daily tracker"):
+  Movements list (`/daily-tracker`; it has a Customer column, since an Opening
+  has no operation number), New / Edit movement (header, operation picked from a
+  list, quantities, live "Pallets that day" panel, "Save and add another"), the
+  movement's page (Edit, Delete with a reason), Pallet adjustment
+  (`/daily-tracker/adjustment`: In system | Counted | Difference, asks before saving),
+  Opening pallets (`/daily-tracker/opening`, with Set opening at `/new`, asks before
+  saving) and Month close (`/daily-tracker/month-close`, `PalletMonths`; Close on the
+  oldest open month, Reopen on the latest closed; unmatched transfers are only
+  mentioned). The forms share `Concerns\PicksScope` and `x-tracker-scope`. Pages with
+  a sidebar entry have route names of their own (`tracker-*`). Another date than the
+  operation's and an unmatched transfer (`TransferMatch::notice()`) are amber
+  notices, never a block. Pallets show signed ("+5" / "-3").
+
 ## i18n and RTL (English, Arabic, French)
 - Every user-facing string goes through `__('file.key')` with translations in
   `lang/en/*.php`, `lang/ar/*.php`, `lang/fr/*.php`. No hardcoded strings in
@@ -304,7 +363,8 @@ per type. Only the colour, title and the type-specific columns differ.
 
 1. **List page** — title + "+ New <Type>" button; filters: search (reference
    or customer), Warehouse (users with several warehouses: starts on their
-   default, or "All my warehouses"), Customer, Date range, Status; table:
+   default, or "All my warehouses"; Receipts, Delivery notes and Trips start on
+   "All my warehouses", `list_all_warehouses` in config/transactions.php), Customer, Date range, Status; table:
    Reference, Date, Items, Status, Created by — no Customer column: the
    reference carries the customer code (also left out of the Operation /
    Order / Draft receipt details reports; the Customer filter stays)
@@ -372,7 +432,7 @@ components — never per page.
   in the top bar (closes on navigation / outside tap; slides from the
   correct side in Arabic).
 - Sidebar entries come in sections (config/ui.php `nav`: Inbound, Outbound,
-  Inventory, Setup; built by `App\Support\Navigation\Sidebar`); a
+  Inventory, Daily tracker, Setup; built by `App\Support\Navigation\Sidebar`); a
   section with nothing the user may open is left out. Headings are plain labels
   (never collapsible). Reports opens the Reports page (each report goes back to
   it) and Settings its first tab; their sub-pages are never listed in the
@@ -387,13 +447,27 @@ components — never per page.
   page it opens, always through the scoped models. "/" or Ctrl+K focuses it;
   a phone opens it as a full-screen panel. Nothing else goes in it.
 
-**Filters bar** (`x-filters-bar`, `x-report.filters`; straight on the page, no card)
+**Filters bar** (`x-filters-bar`, `x-report.filters`)
+- Every list is one card (`x-list-card`): the filters, the toolbar and the table. A page
+  whose only content is the list has no title in the card (the page title is right above);
+  card titles with the accent bar (`x-section-title`) are for Home's sections and a list
+  under other content (Imports: "Past imports"). Settings lists put their heading, "Add"
+  button and form in it.
+- **Status tabs** (`x-status-tabs`, `App\Support\Lists\StatusTabs`): every list with a status
+  (the operation and draft lists, Trips' payment, Items, Notifications; in Settings: Customers,
+  Warehouses, Branches, Users — Active / Inactive — and Announcements — Scheduled / Active / Ended;
+  `MasterDataPage::statuses()`) shows
+  them as tabs at the top of its card — All, then each status in workflow order, each with its
+  count of what the other filters match. There is no Status dropdown in the filters bar, and no scrollbar on the tab row (a phone swipes it). The
+  tab is the list's `status`, kept in the session like any filter (never the URL); exports follow it.
+- List rows are striped (`table[data-striped]`, `--row-stripe`; hover `--row-hover`); a
+  record spanning several rows (Trips) is one stripe (`data-stripe`).
 - All filters but the search (Customer, Status, Date from, Date to, …) come
   first, with EQUAL width in a grid: desktop 4 per row, tablet 2 per row;
   they wrap, never shrink unevenly.
 - Then the toolbar, right above the table, in every list: search and
-  "Clear filters" at the start; "Columns" (`x-list-columns`), Excel and PDF
-  at the end. Pass the list's `columns`, a `list` key and `exportable`.
+  "Clear filters" at the start; "Rows per page", "Columns" (`x-list-columns`),
+  Excel and PDF at the end (`x-list-tools`). Pass the list's `columns`, a `list` key and `exportable`.
 - Columns: a checkbox per column (the first is always shown); hiding is CSS
   on the cells' `data-col`, remembered per browser (localStorage
   `list-columns.<list>`) and sent as `hiddenColumns`, so exports leave those
@@ -405,7 +479,7 @@ components — never per page.
 - Column headings: dark text (`text-fg`), normal case, on the card colour.
 - Phone: search stays visible with the "Filters" button showing the active
   count ("Filters · 2"), opening a panel with the filters stacked full width
-  plus "Apply" and "Clear filters"; Columns / Excel / PDF share a row below.
+  plus "Apply" and "Clear filters"; Rows per page / Columns / Excel / PDF sit below, two per row.
 
 **Lists and reports**
 - Desktop: full table. Tablet: table with low-priority columns hidden
@@ -413,8 +487,8 @@ components — never per page.
 - Phone: each row becomes a card — reference + status badge on top,
   then date (operation lists; other lists their own lead line); the whole card is tappable.
 - Pagination becomes "Previous / Next" with "Page 2 of 9" on phone.
-- "Rows per page" (`App\Livewire\Concerns\WithPerPage`, `x-per-page` at the
-  start of the toolbar, before the search; shown only for components
+- "Rows per page" (`App\Livewire\Concerns\WithPerPage`, `x-per-page` in the
+  toolbar, just before Columns, on every paginated list; shown only for components
   using the trait): `config('ui.per_page_options')` + the list's
   `PER_PAGE`; remembered per user and list in the session (`ListState::perPage`),
   kept by "Clear filters", back to page 1 on change. Paginate with `rowsPerPage()`
@@ -598,17 +672,19 @@ never ad-hoc spinners per page.
   operator pages. **Home** (`App\Livewire\Home`) has two versions on one
   frame, chosen by `User::isCustomerUser()`:
   - Staff (`App\Support\Home\StaffHome`, `livewire.home.staff`):
-    - greeting
-    - warehouse filter (users with several; starts on "All my warehouses";
-      session `list_state.home`)
-    - "Needs your attention" cards: dispatched not delivered, notes to
-      dispatch, orders to confirm, approvals, transfers arriving, draft
-      receipts
-    - "Start something new": main brand button + 2 secondary,
-      `config('ui.home_primary')` first, the rest as "More" buttons
-    - "<Warehouse> at a glance": items in stock, open orders, lots expiring
-      in 30 days
+    - "Warehouse overview" + today's date; at the end the warehouse filter
+      (users with several; starts on "All my warehouses"; session
+      `list_state.home`); no "New …" button there (Quick actions has them)
+    - figure cards (`x-home.figures`, brand / accent bar on the start edge):
+      items in stock, open orders, incoming transfers, lots expiring in 30 days
+    - "Needs your attention" (`x-home.attention-list`, a row per card with a
+      count: dispatched not delivered, notes to dispatch, orders to confirm,
+      approvals, transfers arriving, draft receipts) beside "Quick actions"
+      (`x-home.quick-start`: main brand button + 3 secondary, 2 per row,
+      `config('ui.home_primary')` first, the rest as small links below)
+    - "Operational status" (`x-home.caught-up`): the cards with 0
     - "Today's work queue" beside "Recent activity"
+    - Section headings use `x-section-title` (accent bar)
   - Customer user (`CustomerHome`, `livewire.home.customer`):
     - "Check your stock" search: opens the Stock / Stock by expiry page
       through its session state; last 3 searches as chips
@@ -616,8 +692,8 @@ never ad-hoc spinners per page.
       editable
     - "Your stock snapshot" with a bar of lots by time to expiry
     - "Expiring soonest"
-    - "Your open orders"
     - "Recent activity"
+    - no "Your open orders" list (the figure and attention cards cover open orders)
   - Shared rules for both versions:
     - Each card counts one list and opens it filtered (`Home::open()`,
       session list state, never the URL). It shows only with the permission
@@ -666,6 +742,13 @@ never ad-hoc spinners per page.
 - All colours are CSS variables defined once (surface, text, border, brand,
   one per transaction type and status) with light and dark values; views use
   the tokens, never hard-coded hex values or per-component `dark:` colour pairs.
+- Palette: primary `--brand` #183b63 (sidebar, primary buttons, links, focus, secondary
+  button text), `--accent` #b82832 (small highlights only: the current sidebar entry's
+  bar; never errors, those use `--danger`), page `--canvas` #f2f6fa, cards and top bar
+  `--card` #ffffff. The dark theme has lighter/darker steps of the same colours. The
+  sidebar has its own tokens (`--nav-*`); its logo sits on `--logo-plate` (always white).
+- Sidebar entries are in Title Case in English (`Sidebar::label()`), section headings in
+  upper case; page titles keep the wording of their lang file.
 - Contrast: text ≥ 4.5:1, icons/borders ≥ 3:1 in both themes (one chosen
   exception: in light mode inputs, selects and outline buttons on white use the
   soft `--border-control` #d1d5db, a step darker than `--border`) — check red

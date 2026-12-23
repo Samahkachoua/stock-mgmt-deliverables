@@ -287,6 +287,14 @@ final class TypeUi
         return in_array($column, $this->config['list_columns'] ?? [], true);
     }
 
+    /**
+     * The list's Warehouse filter starts on "All my warehouses", not the user's default one.
+     */
+    public function listsAllWarehouses(): bool
+    {
+        return $this->config['list_all_warehouses'] ?? false;
+    }
+
     public function hasLineColumn(string $column): bool
     {
         return in_array($column, $this->config['line_columns'], true);

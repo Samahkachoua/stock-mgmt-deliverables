@@ -11,7 +11,7 @@
                 <h2 class="text-lead font-semibold text-fg">{{ __('imports.upload.template_heading') }}</h2>
                 <p class="mt-1 max-w-xl text-body text-muted">{{ __('imports.upload.template_hint') }}</p>
             </div>
-            <a href="{{ route('imports.template', $import->slug()) }}" download class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg shadow-card hover:bg-card-hover">
+            <a href="{{ route('imports.template', $import->slug()) }}" download class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-link shadow-card hover:bg-card-hover">
                 <x-icon name="download" class="text-muted" />
                 {{ __('imports.upload.download_template') }}
             </a>
@@ -36,7 +36,7 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-3 border-t border-default pt-4">
-            <a href="{{ route('imports') }}" wire:navigate class="flex h-control items-center rounded-lg px-4 text-body font-semibold text-fg hover:bg-card-hover">{{ __('transactions.form.cancel') }}</a>
+            <a href="{{ route('imports') }}" wire:navigate class="flex h-control items-center rounded-lg px-4 text-body font-semibold text-link hover:bg-card-hover">{{ __('transactions.form.cancel') }}</a>
             <x-submit-button target="send, file" icon="upload" :disabled="$file === null || $errors->has('file')" :busy="__('imports.upload.sending')">
                 {{ __('imports.upload.button') }}
             </x-submit-button>

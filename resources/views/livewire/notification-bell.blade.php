@@ -6,7 +6,7 @@
 <div class="relative" wire:poll.60s x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false" data-notification-bell>
     <button
         type="button"
-        class="relative grid size-control place-items-center rounded-lg border border-default bg-card text-fg transition-colors hover:bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        class="relative grid size-control place-items-center rounded-lg bg-card text-fg transition-colors hover:bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
         :aria-expanded="open.toString()"
         aria-haspopup="true"
         aria-label="{{ $unread > 0 ? trans_choice('notifications.bell_unread', $unread, ['count' => $unread]) : __('notifications.title') }}"

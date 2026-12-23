@@ -24,7 +24,7 @@
     </div>
 
     <div class="relative overflow-x-auto">
-        <table class="cards w-full text-table md:min-w-[640px] xl:min-w-[720px]">
+        <table data-striped class="cards w-full text-table md:min-w-[640px] xl:min-w-[720px]">
             <thead>
                 <tr class="h-thead border-b border-default bg-card text-table font-semibold text-fg">
                     <th scope="col" class="w-14 ps-edge text-start">#</th>

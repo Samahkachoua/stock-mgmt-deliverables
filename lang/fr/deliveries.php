@@ -71,7 +71,7 @@ return [
     // Email to the order's branch manager once its Delivery note is delivered (App\Mail\DeliveryConfirmedEmail).
     'mail' => [
         'subject' => 'Livré : commande :order (:reference) pour :branch',
-        'intro' => 'Les marchandises de la commande :order pour :branch (:customer) ont été livrées le :date.',
+        'intro' => 'Les marchandises de la commande :order pour :branch (:customer) ont été livrées.',
         'attached' => 'Veuillez trouver ci-joint le bon de livraison :reference.',
         'why' => 'Vous recevez cet e-mail en tant que responsable de l’agence :branch de :customer.',
     ],

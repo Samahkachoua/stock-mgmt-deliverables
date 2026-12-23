@@ -37,8 +37,9 @@ use Illuminate\Support\Facades\Auth;
  *   ltr    codes and references, kept left-to-right
  *   strong bold
  *   nowrap kept on one line (quantities in larger units, record names)
+ *   links  on screen, a link per line instead of the text (a row without a link of its own)
  *
- * @phpstan-type Cell string|array{text: string, value?: float|int|string|null, tone?: string, type?: string, ltr?: bool, strong?: bool, nowrap?: bool}
+ * @phpstan-type Cell string|array{text: string, value?: float|int|string|null, tone?: string, type?: string, ltr?: bool, strong?: bool, nowrap?: bool, links?: list<array{text: string, url: string}>}
  */
 abstract class Report
 {
@@ -95,6 +96,12 @@ abstract class Report
     public function printout(): bool
     {
         return false;
+    }
+
+    /** Rows per page until the viewer picks another. */
+    public function perPage(): int
+    {
+        return self::PER_PAGE;
     }
 
     /**

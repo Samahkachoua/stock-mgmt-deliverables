@@ -28,6 +28,13 @@ use App\Livewire\Imports\ImportUpload;
 use App\Livewire\Items\ItemForm;
 use App\Livewire\Items\ItemList;
 use App\Livewire\Notifications\NotificationList;
+use App\Livewire\Pallets\AdjustmentForm;
+use App\Livewire\Pallets\MonthClose;
+use App\Livewire\Pallets\MovementForm;
+use App\Livewire\Pallets\MovementList;
+use App\Livewire\Pallets\MovementPage;
+use App\Livewire\Pallets\OpeningForm;
+use App\Livewire\Pallets\OpeningList;
 use App\Livewire\Reports\ReportPage;
 use App\Livewire\Settings;
 use App\Livewire\Stock\StockByExpiryPage;
@@ -124,6 +131,12 @@ Route::middleware(['auth', 'password.changed', 'warehouse'])->group(function () 
     // never in the URL; Excel/PDF come from the page's export() action.
     Route::get('/reports', [ReportController::class, 'index'])->name('reports')->middleware('can:reports.open');
     Route::get('/reports/{report}', ReportPage::class)->name('reports.show')->where('report', '[a-z-]+');
+    // A month of the daily tracker: sets the Daily sheet's filters, then opens it.
+    Route::get('/reports/daily-tracker/month/{movement}/{month}', [ListPresetController::class, 'dailyTracker'])
+        ->name('reports.daily-tracker.month')
+        ->whereNumber('movement')
+        ->where('month', '\d{4}-\d{2}');
+
     // An item's stock card: sets the report's filters, then opens /reports/stock-card.
     Route::get('/reports/stock-card/item/{product}/{warehouse}', [ListPresetController::class, 'stockCard'])
         ->name('reports.stock-card.item')
@@ -204,6 +217,19 @@ Route::middleware(['auth', 'password.changed', 'warehouse'])->group(function () 
         Route::get('/trips/{reference}/print', [TripController::class, 'print'])->name('trips.print')->where('reference', $reference);
     });
 
+    // Daily tracker: pallets in and out per warehouse, customer and storage status.
+    Route::middleware('can:pallet.view')->group(function () {
+        Route::get('/daily-tracker', MovementList::class)->name('daily-tracker');
+        Route::get('/daily-tracker/new', MovementForm::class)->name('daily-tracker.create')->middleware('can:pallet.create');
+        // Named apart from daily-tracker.*: each has a sidebar entry of its own.
+        Route::get('/daily-tracker/opening', OpeningList::class)->name('tracker-opening')->middleware('can:pallet.opening');
+        Route::get('/daily-tracker/opening/new', OpeningForm::class)->name('tracker-opening.create')->middleware('can:pallet.opening');
+        Route::get('/daily-tracker/adjustment', AdjustmentForm::class)->name('tracker-adjustment')->middleware('can:pallet.adjust');
+        Route::get('/daily-tracker/month-close', MonthClose::class)->name('tracker-month-close')->middleware('can:pallet.close');
+        Route::get('/daily-tracker/{movement}', MovementPage::class)->name('daily-tracker.show')->whereNumber('movement');
+        Route::get('/daily-tracker/{movement}/edit', MovementForm::class)->name('daily-tracker.edit')->whereNumber('movement')->middleware('can:pallet.edit');
+    });
+
     // Excel import (staged: upload, check, import). Each kind checks its own permissions too.
     Route::middleware('can:product.import')->group(function () {
         Route::get('/imports', ImportList::class)->name('imports');
@@ -220,7 +246,7 @@ Route::middleware(['auth', 'password.changed', 'warehouse'])->group(function () 
     });
 
     // Placeholders until each screen is built.
-    $built = ['home', 'dashboard', 'settings', 'items', 'imports', 'stock', 'stock-by-expiry', 'reports', 'trips', ...array_column(config('transactions.types'), 'slug'), ...array_column(config('transactions.drafts'), 'slug')];
+    $built = ['home', 'dashboard', 'settings', 'items', 'imports', 'stock', 'stock-by-expiry', 'reports', 'trips', 'daily-tracker', 'tracker-opening', 'tracker-adjustment', 'tracker-month-close', ...array_column(config('transactions.types'), 'slug'), ...array_column(config('transactions.drafts'), 'slug')];
 
     foreach (Sidebar::flatItems() as $item) {
         if (isset($item['route']) && ! in_array($item['route'], $built, true)) {

@@ -33,7 +33,7 @@
             </x-slot:badge>
             @if ($stockCard)
                 <x-slot:actions>
-                    <a href="{{ $stockCard }}" class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg shadow-card hover:bg-card-hover">
+                    <a href="{{ $stockCard }}" class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-link shadow-card hover:bg-card-hover">
                         <x-icon name="print" class="text-muted" />
                         {{ __('reports.item.stock_card') }}
                     </a>
@@ -90,7 +90,7 @@
                     <p class="px-edge pb-card text-body text-muted">{{ __('reports.item.no_stock') }}</p>
                 @else
                     <div class="relative overflow-x-auto">
-                        <table class="cards w-full text-table md:min-w-[560px]">
+                        <table data-striped class="cards w-full text-table md:min-w-[560px]">
                             <thead>
                                 <tr class="h-thead border-b border-default bg-card text-table font-semibold text-fg">
                                     <th scope="col" class="ps-edge text-start">{{ __('reports.columns.expiry_date') }}</th>

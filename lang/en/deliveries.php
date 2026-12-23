@@ -73,7 +73,7 @@ return [
     // Email to the order's branch manager once its Delivery note is delivered (App\Mail\DeliveryConfirmedEmail).
     'mail' => [
         'subject' => 'Delivered: order :order (:reference) for :branch',
-        'intro' => 'The goods of order :order for :branch (:customer) were delivered on :date.',
+        'intro' => 'The goods of order :order for :branch (:customer) were delivered.',
         'attached' => 'Please find delivery note :reference attached.',
         'why' => 'You get this email as the manager of branch :branch of :customer.',
     ],

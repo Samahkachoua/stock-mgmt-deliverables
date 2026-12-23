@@ -73,7 +73,7 @@
                     wire:click="dismissConfirm"
                     wire:loading.attr="disabled"
                     wire:target="runConfirmed"
-                    class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg hover:bg-card-hover focus:outline-none focus:ring-2 focus:ring-brand/40 focus:ring-offset-2 focus:ring-offset-card disabled:cursor-not-allowed disabled:opacity-50"
+                    class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-link hover:bg-card-hover focus:outline-none focus:ring-2 focus:ring-brand/40 focus:ring-offset-2 focus:ring-offset-card disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {{ __('confirm.keep') }}
                 </button>

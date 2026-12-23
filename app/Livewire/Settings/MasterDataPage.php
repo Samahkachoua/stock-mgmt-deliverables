@@ -9,7 +9,9 @@ use App\Livewire\Concerns\RemembersListState;
 use App\Livewire\Concerns\WithPerPage;
 use App\Support\Audit;
 use App\Support\Format;
+use App\Support\Lists\StatusTabs;
 use App\Support\Notify;
+use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,6 +42,9 @@ abstract class MasterDataPage extends Component
     public const PER_PAGE = 10;
 
     public string $search = '';
+
+    /** The chosen status tab: '' (All) or a key of statuses(). */
+    public string $status = '';
 
     /** null = form closed, '' = adding, otherwise the id being edited (set by add() / edit()). */
     #[Locked]
@@ -97,6 +102,38 @@ abstract class MasterDataPage extends Component
         $this->resetPage();
     }
 
+    public function updatingStatus(): void
+    {
+        $this->resetPage();
+    }
+
+    /**
+     * The status tabs (x-status-tabs), in order: code => label, tone (a
+     * config('ui.statuses') key) and the condition that picks its rows.
+     * None (the default): no tabs.
+     *
+     * @return array<string, array{label: string, tone: string, icon?: string, where: Closure(Builder<TModel>): mixed}>
+     */
+    protected function statuses(): array
+    {
+        return [];
+    }
+
+    /**
+     * Active / Inactive tabs, for records with an `active` flag.
+     *
+     * @return array<string, array{label: string, tone: string, where: Closure(Builder<TModel>): mixed}>
+     */
+    protected function activeStatuses(): array
+    {
+        $column = (new ($this->model()))->qualifyColumn('active');
+
+        return [
+            'active' => ['label' => __('settings.active'), 'tone' => 'completed', 'where' => fn (Builder $query) => $query->where($column, true)],
+            'inactive' => ['label' => __('settings.inactive'), 'tone' => 'cancelled', 'where' => fn (Builder $query) => $query->where($column, false)],
+        ];
+    }
+
     public function resetFilters(): void
     {
         $this->clearListState();
@@ -109,7 +146,14 @@ abstract class MasterDataPage extends Component
 
     protected function listStateProperties(): array
     {
-        return ['search'];
+        return ['search', 'status'];
+    }
+
+    protected function restoredListState(): void
+    {
+        if (! array_key_exists($this->status, $this->statuses())) {
+            $this->status = '';
+        }
     }
 
     public function add(): void
@@ -228,8 +272,28 @@ abstract class MasterDataPage extends Component
             $this->applySearch($query, trim($this->search));
         }
 
+        $statuses = $this->statuses();
+        $rows = clone $query;
+
+        if (isset($statuses[$this->status])) {
+            ($statuses[$this->status]['where'])($rows);
+        }
+
         return view($this->viewName(), [
-            'rows' => $this->rowsOnceLoaded(fn () => $this->pageInRange(fn () => $this->paginateRows(clone $query))),
+            'rows' => $this->rowsOnceLoaded(fn () => $this->pageInRange(fn () => $this->paginateRows($rows))),
+            // Status tabs above the table, counting what the search matches.
+            'tabs' => $statuses === [] ? null : StatusTabs::make(
+                array_map(fn (array $status) => $status['label'], $statuses),
+                array_map(fn (array $status) => $status['tone'], $statuses),
+                $this->rowsLoaded ? array_map(function (array $status) use ($query) {
+                    $counted = clone $query;
+                    ($status['where'])($counted);
+
+                    return $counted->count();
+                }, $statuses) : null,
+                __('lists.tabs.all'),
+                array_filter(array_map(fn (array $status) => $status['icon'] ?? null, $statuses)),
+            ),
         ])->title($this->pageTitle());
     }
 

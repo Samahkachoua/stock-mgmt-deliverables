@@ -3,8 +3,6 @@
 namespace App\Mail;
 
 use App\Support\Deliveries\DeliveryNotePdf;
-use App\Support\Format;
-use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -71,13 +69,13 @@ class DeliveryConfirmedEmail extends Mailable implements ShouldQueue
             ->join('customer_branch as b', 'b.id', '=', 't.customer_branch_id')
             ->join('stock_draft as d', 'd.id', '=', 't.draft_id')
             ->where('t.id', $this->transactionId)
-            ->first(['t.doc_no', 't.delivered_at', 'c.name as customer', 'b.name as branch', 'd.doc_no as order']);
+            ->first(['t.doc_no', 'c.name as customer', 'b.name as branch', 'd.doc_no as order']);
 
         $params = ['reference' => $header->doc_no, 'order' => $header->order, 'branch' => $header->branch, 'customer' => $header->customer];
 
         return $this->note = [
             'subject' => __('deliveries.mail.subject', $params),
-            'intro' => __('deliveries.mail.intro', $params + ['date' => Format::dateTime(CarbonImmutable::parse($header->delivered_at))]),
+            'intro' => __('deliveries.mail.intro', $params),
             'attached' => __('deliveries.mail.attached', $params),
             'why' => __('deliveries.mail.why', $params),
         ];

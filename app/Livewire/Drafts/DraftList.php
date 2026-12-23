@@ -14,6 +14,7 @@ use App\Support\Drafts\DraftDocuments;
 use App\Support\Drafts\DraftTypes;
 use App\Support\Drafts\DraftUi;
 use App\Support\Ids;
+use App\Support\Lists\StatusTabs;
 use App\Support\Notify;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -133,8 +134,13 @@ class DraftList extends Component
             'customers' => Customer::where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
             // Orders only: draft receipts have no branch (no filter).
             'branches' => $kind->hasBranch() ? $this->branchOptions() : null,
-            'statuses' => DraftTypes::statusOptions(),
-            'draftsFirst' => $draftsFirst,
+            // Draft / Confirmed / Cancelled: tabs above the table, no Status dropdown.
+            'tabs' => StatusTabs::make(
+                DraftTypes::statusOptions(),
+                array_map(fn (array $status) => $status['token'], config('transactions.draft_statuses')),
+                $this->rowsLoaded && ! $this->dates()->invalid() ? DraftDocuments::statusCounts($kind, $this->filters()) : null,
+                __('lists.tabs.all'),
+            ),
             'dateError' => $this->dates()->invalid(),
         ])->title($kind->label('title'));
     }

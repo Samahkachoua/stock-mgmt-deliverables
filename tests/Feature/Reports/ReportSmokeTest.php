@@ -3,6 +3,9 @@
 use App\Livewire\Reports\ReportPage;
 use App\Livewire\Stock\StockPage;
 use App\Reports\Reports;
+use App\Services\Pallets\PalletLedgerService;
+use App\Support\CompanyTime;
+use App\Support\Pallets\PalletScope;
 use Livewire\Livewire;
 use Tests\Support\Exports;
 use Tests\Support\ReportData;
@@ -18,7 +21,15 @@ afterEach(function () {
 
 it('opens every report and exports it in both formats', function (string $key) {
     $data = $this->data;
-    $filters = $key === 'stock-card' ? ['customer' => $data->acme->id, 'item' => $data->stock->id('BEANS'), 'warehouse' => $data->beirut->id] : [];
+    $filters = match ($key) {
+        'stock-card' => ['customer' => $data->acme->id, 'item' => $data->stock->id('BEANS'), 'warehouse' => $data->beirut->id],
+        'daily-tracker' => ['customer' => $data->acme->id, 'warehouse' => $data->beirut->id, 'storage' => 'FROZEN'],
+        default => [],
+    };
+
+    if ($key === 'daily-tracker') {
+        app(PalletLedgerService::class)->setOpening(new PalletScope($data->beirut->id, $data->acme->id, 'FROZEN'), CompanyTime::today(), '5', $data->admin);
+    }
 
     $this->actingAs($data->admin);
 

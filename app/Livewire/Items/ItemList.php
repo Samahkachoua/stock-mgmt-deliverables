@@ -9,6 +9,7 @@ use App\Livewire\Concerns\WithPerPage;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Reports\Filter;
+use App\Support\Lists\StatusTabs;
 use App\Support\StorageStatuses;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -80,13 +81,16 @@ class ItemList extends Component
         $customers = Customer::orderBy('name')->pluck('name', 'id')->all();
         $storages = StorageStatuses::options() + [Filter::NO_STORAGE => __('items.storage.none')];
 
-        $items = $this->rowsOnceLoaded(fn () => $this->pageInRange(fn () => Product::query()
-            ->with(['customer', 'baseUnit', 'units.unit'])
+        // Every filter but Active / Inactive (the tabs).
+        $filtered = fn () => Product::query()
             ->when(array_key_exists($this->customer, $customers), fn ($query) => $query->where('customer_id', $this->customer))
-            ->when(in_array($this->status, ['active', 'inactive'], true), fn ($query) => $query->where('active', $this->status === 'active'))
             ->when($this->storage === Filter::NO_STORAGE, fn ($query) => $query->whereNull('storage_status'))
             ->when($this->storage !== Filter::NO_STORAGE && array_key_exists($this->storage, $storages), fn ($query) => $query->where('storage_status', $this->storage))
-            ->when(trim($this->search) !== '', fn ($query) => $query->search($this->search))
+            ->when(trim($this->search) !== '', fn ($query) => $query->search($this->search));
+
+        $items = $this->rowsOnceLoaded(fn () => $this->pageInRange(fn () => $filtered()
+            ->with(['customer', 'baseUnit', 'units.unit'])
+            ->when(in_array($this->status, ['active', 'inactive'], true), fn ($query) => $query->where('active', $this->status === 'active'))
             ->orderBy('sku')
             ->orderBy('id')
             ->paginate($this->perPage())));
@@ -94,7 +98,14 @@ class ItemList extends Component
         return view('livewire.items.list', [
             'items' => $items,
             'customers' => $customers,
-            'statuses' => ['active' => __('settings.active'), 'inactive' => __('settings.inactive')],
+            // Active / Inactive: tabs above the table, no Status dropdown.
+            'tabs' => StatusTabs::make(
+                ['active' => __('settings.active'), 'inactive' => __('settings.inactive')],
+                ['active' => 'completed', 'inactive' => 'cancelled'],
+                $this->rowsLoaded ? $filtered()->toBase()->selectRaw('count(*) filter (where active) as active, count(*) filter (where not active) as inactive')->get()
+                    ->map(fn (object $row) => ['active' => (int) $row->active, 'inactive' => (int) $row->inactive])->first() : null,
+                __('lists.tabs.all'),
+            ),
             'storages' => $storages,
         ])->title(__('items.title'));
     }

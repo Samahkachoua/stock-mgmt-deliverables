@@ -4,7 +4,7 @@
     <section class="rounded-xl border border-default bg-card shadow-card">
         <div class="flex flex-wrap items-start justify-between gap-4 p-card">
             <div>
-                <h2 class="text-h2 font-semibold text-fg">{{ __('settings.roles.heading') }}</h2>
+                <x-section-title>{{ __('settings.roles.heading') }}</x-section-title>
                 <p class="mt-1 text-body text-muted">{{ __('settings.roles.description') }}</p>
             </div>
 
@@ -29,7 +29,7 @@
                     <x-form.input model="newCode" :label="__('settings.roles.code')" :hint="__('settings.roles.code_hint')" ltr required class="uppercase tabular" />
                 </div>
                 <div class="mt-4 flex flex-wrap justify-end gap-3">
-                    <button type="button" wire:click="cancelAdd" class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg hover:bg-card-hover">
+                    <button type="button" wire:click="cancelAdd" class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-link hover:bg-card-hover">
                         {{ __('settings.cancel') }}
                     </button>
                     <x-submit-button target="create" icon="check" :disabled="$errors->hasAny(['newCode', 'newName'])" class="min-w-30">
@@ -170,12 +170,12 @@
                                 >
                             </div>
                             {{-- Icon only on a phone, so the search and both buttons fit on one row. --}}
-                            <button type="button" x-on:click="openAll(true)" title="{{ __('settings.roles.expand_all') }}" class="flex h-control min-w-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-fg hover:bg-card-hover max-md:px-0">
+                            <button type="button" x-on:click="openAll(true)" title="{{ __('settings.roles.expand_all') }}" class="flex h-control min-w-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-link hover:bg-card-hover max-md:px-0">
                                 <x-icon name="unfold_more" class="text-muted" />
                                 <span class="max-md:sr-only">{{ __('settings.roles.expand_all') }}</span>
                             </button>
                             {{-- Icon only on a phone, so the search and both buttons fit on one row. --}}
-                            <button type="button" x-on:click="openAll(false)" title="{{ __('settings.roles.collapse_all') }}" class="flex h-control min-w-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-fg hover:bg-card-hover max-md:px-0">
+                            <button type="button" x-on:click="openAll(false)" title="{{ __('settings.roles.collapse_all') }}" class="flex h-control min-w-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-link hover:bg-card-hover max-md:px-0">
                                 <x-icon name="unfold_less" class="text-muted" />
                                 <span class="max-md:sr-only">{{ __('settings.roles.collapse_all') }}</span>
                             </button>

@@ -1,5 +1,5 @@
 <x-settings.layout>
-    <div class="flex flex-col gap-section">
+    <x-list-card>
         <x-master-data.header
             :heading="__('settings.warehouses.heading')"
             :description="__('settings.warehouses.description')"
@@ -28,6 +28,8 @@
             ];
         @endphp
 
+        <x-status-tabs :tabs="$tabs" :current="$status" />
+
         <x-filters-bar :search-placeholder="__('settings.warehouses.search')" :columns="$columns" list="settings-warehouses" exportable />
 
         <x-data-table
@@ -35,11 +37,11 @@
             :paginator="$rows"
             :loading="! $rowsLoaded"
             loading-target="search, resetFilters, gotoPage, nextPage, previousPage, loadRows, save"
-            :empty-title="$search !== '' ? __('transactions.list.no_matches_title') : __('settings.warehouses.empty_title')"
-            :empty-body="$search !== '' ? __('transactions.list.no_matches_body') : __('settings.warehouses.empty')"
+            :empty-title="($search !== '' || $status !== '') ? __('transactions.list.no_matches_title') : __('settings.warehouses.empty_title')"
+            :empty-body="($search !== '' || $status !== '') ? __('transactions.list.no_matches_body') : __('settings.warehouses.empty')"
         >
             <x-slot:empty-action>
-                @if ($search !== '')
+                @if ($search !== '' || $status !== '')
                     <x-empty-action action="resetFilters" icon="filter_alt_off" :label="__('transactions.filters.reset')" />
                 @else
                     <x-empty-action action="add" icon="add" :label="__('settings.warehouses.add')" primary />
@@ -59,7 +61,7 @@
                 </x-data-table.row>
             @endforeach
         </x-data-table>
-    </div>
+    </x-list-card>
 
     <x-confirm-modal :confirm="$confirm" />
 </x-settings.layout>

@@ -182,7 +182,7 @@
                     @endif
                 </div>
             @endif
-            <a href="{{ route('items') }}" wire:navigate class="flex h-control items-center rounded-lg px-4 text-body font-semibold text-fg hover:bg-card-hover">
+            <a href="{{ route('items') }}" wire:navigate class="flex h-control items-center rounded-lg px-4 text-body font-semibold text-link hover:bg-card-hover">
                 {{ __('settings.cancel') }}
             </a>
             <x-submit-button target="save" icon="check" :disabled="$errors->any()" class="min-w-36">

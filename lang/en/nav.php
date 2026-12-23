@@ -19,6 +19,7 @@ return [
         'inbound' => 'Inbound',
         'outbound' => 'Outbound',
         'inventory' => 'Inventory',
+        'tracker' => 'Daily tracker',
         'setup' => 'Setup',
     ],
 ];

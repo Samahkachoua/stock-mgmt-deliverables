@@ -20,7 +20,7 @@
         :data-current="theme"
         :title="theme === 'dark' ? @js(__('app.theme_to_light')) : @js(__('app.theme_to_dark'))"
         :aria-label="theme === 'dark' ? @js(__('app.theme_to_light')) : @js(__('app.theme_to_dark'))"
-        class="grid size-control shrink-0 place-items-center rounded-lg border border-default bg-card text-fg transition-colors hover:bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        class="grid size-control shrink-0 place-items-center rounded-lg bg-card text-fg transition-colors hover:bg-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
         @click="toggle()"
     >
         <span x-show="theme !== 'dark'"><x-icon name="dark_mode" class="size-5" /></span>

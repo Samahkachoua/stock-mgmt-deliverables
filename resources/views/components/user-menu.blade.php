@@ -16,6 +16,10 @@
         <span class="grid size-8 place-items-center rounded-full bg-brand text-on-brand">
             <x-icon name="person" class="size-5" />
         </span>
+        {{-- Says it opens a menu; points up while it is open. --}}
+        <span class="-ms-2 flex text-muted transition-transform motion-reduce:transition-none" :class="open && 'rotate-180'">
+            <x-icon name="keyboard_arrow_down" class="size-5" />
+        </span>
     </button>
 
     <div

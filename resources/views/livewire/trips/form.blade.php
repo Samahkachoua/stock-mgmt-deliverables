@@ -156,7 +156,7 @@
                             <button type="button" wire:click="confirmHeaderChange" class="h-control rounded-lg bg-brand px-4 text-body font-semibold text-on-brand hover:bg-brand-hover">
                                 {{ __('trips.form.change_confirm') }}
                             </button>
-                            <button type="button" wire:click="keepHeader" class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg hover:bg-card-hover">
+                            <button type="button" wire:click="keepHeader" class="h-control rounded-lg border border-control bg-card px-4 text-body font-semibold text-link hover:bg-card-hover">
                                 {{ __('trips.form.change_keep') }}
                             </button>
                         </div>
@@ -174,7 +174,7 @@
                         <p class="text-small text-muted">{{ __($transfer ? 'trips.form.transfers_hint' : 'trips.form.notes_hint') }}</p>
                     </div>
                     @if (count($candidates) > 1)
-                        <button type="button" wire:click="toggleAll" class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-fg hover:bg-card-hover">
+                        <button type="button" wire:click="toggleAll" class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-link hover:bg-card-hover">
                             <x-busy-icon :name="$allTicked ? 'close' : 'check'" target="toggleAll" class="text-muted" />
                             {{ $allTicked ? __('trips.form.untick_all') : __('trips.form.tick_all') }}
                         </button>
@@ -343,7 +343,7 @@
                 @endif
             </div>
             <div class="flex flex-wrap items-center gap-3">
-                <a href="{{ $reference === '' ? Trips::route() : Trips::route('show', $reference) }}" wire:navigate class="flex h-control shrink-0 items-center rounded-lg px-4 text-body font-semibold text-fg hover:bg-card-hover">
+                <a href="{{ $reference === '' ? Trips::route() : Trips::route('show', $reference) }}" wire:navigate class="flex h-control shrink-0 items-center rounded-lg px-4 text-body font-semibold text-link hover:bg-card-hover">
                     {{ __('transactions.form.cancel') }}
                 </a>
                 <x-submit-button target="save" :disabled="! $valid" icon="check" class="min-w-36 max-md:flex-1">

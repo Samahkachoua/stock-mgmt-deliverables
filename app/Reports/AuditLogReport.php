@@ -6,6 +6,7 @@ use App\Models\StockTransaction;
 use App\Models\User;
 use App\Support\Drafts\DraftTypes;
 use App\Support\Format;
+use App\Support\Pallets\PalletMovements;
 use App\Support\StorageStatuses;
 use App\Support\Transactions\Statuses;
 use App\Support\Transactions\TransactionTypes;
@@ -24,9 +25,9 @@ use Illuminate\Support\Facades\Lang;
 final class AuditLogReport extends Report
 {
     /** audit_log.entity values with a name in reports.audit_log.entities. */
-    public const ENTITIES = ['stock_transaction', 'stock_draft', 'product', 'app_user', 'role', 'unit', 'warehouse', 'customer', 'customer_branch', 'customer_storage_email', 'driver', 'trip', 'import_job'];
+    public const ENTITIES = ['stock_transaction', 'stock_draft', 'product', 'app_user', 'role', 'unit', 'warehouse', 'customer', 'customer_branch', 'customer_storage_email', 'driver', 'trip', 'pallet_movement', 'pallet_month_close', 'import_job'];
 
-    public const ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'POST', 'SUBMIT', 'APPROVE', 'REJECT', 'CONFIRM', 'DISPATCH', 'RECEIVE', 'DELIVER', 'CANCEL', 'IMPORT', 'PAID', 'UNPAID'];
+    public const ACTIONS = ['CREATE', 'UPDATE', 'DELETE', 'POST', 'SUBMIT', 'APPROVE', 'REJECT', 'CONFIRM', 'DISPATCH', 'RECEIVE', 'DELIVER', 'CANCEL', 'IMPORT', 'PAID', 'UNPAID', 'CLOSE', 'REOPEN'];
 
     /** Badge tone of each action (config ui.badges); others are 'draft'. */
     private const TONES = [
@@ -47,6 +48,7 @@ final class AuditLogReport extends Report
         'warehouse_id' => 'warehouse',
         'to_warehouse_id' => 'warehouse',
         'driver_id' => 'driver',
+        'other_warehouse_id' => 'warehouse',
     ];
 
     /** @var array<string, array<string, string>> table => id => name, for referenced() */
@@ -299,6 +301,8 @@ final class AuditLogReport extends Report
             is_bool($value) => __($value ? 'reports.audit_log.yes' : 'reports.audit_log.no'),
             $key === 'status' && is_string($value) && config('transactions.statuses.'.$value) !== null => Statuses::label($value),
             $key === 'type' && is_string($value) && isset($types[$value]) => __('types.'.$types[$value]->token()),
+            $key === 'movement_type' && is_string($value) => PalletMovements::typeLabel($value),
+            $key === 'reason_code' && is_string($value) => __('tracker.reasons.'.$value),
             $key === 'priority' && is_string($value) => DraftTypes::priorityLabel($value),
             $key === 'storage_status' && is_string($value) => StorageStatuses::name($value) ?? $value,
             $key === 'storage_statuses' && is_array($value) => implode(', ', array_map(fn (mixed $code) => StorageStatuses::name((string) $code) ?? (string) $code, $value)),

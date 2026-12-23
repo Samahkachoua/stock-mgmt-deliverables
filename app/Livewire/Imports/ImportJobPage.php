@@ -5,6 +5,7 @@ namespace App\Livewire\Imports;
 use App\Imports\ImportEngine;
 use App\Imports\ImportRefused;
 use App\Imports\Imports;
+use App\Livewire\Concerns\WithPerPage;
 use App\Models\ImportJob;
 use App\Models\ImportRow;
 use App\Models\User;
@@ -25,7 +26,7 @@ use Livewire\WithPagination;
 #[Layout('components.layouts.app')]
 class ImportJobPage extends Component
 {
-    use WithoutUrlPagination, WithPagination;
+    use WithoutUrlPagination, WithPagination, WithPerPage;
 
     public const PER_PAGE = 25;
 
@@ -37,6 +38,12 @@ class ImportJobPage extends Component
     public function mount(string $job): void
     {
         $this->jobId = $this->job($job)->id;
+    }
+
+    /** One size for the problem rows of every import. */
+    protected function listStateKey(): string
+    {
+        return 'imports.problems';
     }
 
     /**
@@ -77,7 +84,7 @@ class ImportJobPage extends Component
             'import' => Imports::forCode($job->job_type),
             'counts' => $engine->counts($job),
             'problems' => $job->status === 'VALIDATED'
-                ? $job->rows()->whereIn('status', ImportRow::PROBLEMS)->orderByRaw("status = 'WARNING'")->orderBy('row_no')->paginate(self::PER_PAGE)
+                ? $job->rows()->whereIn('status', ImportRow::PROBLEMS)->orderByRaw("status = 'WARNING'")->orderBy('row_no')->paginate($this->rowsPerPage())
                 : null,
         ])->title(Imports::forCode($job->job_type)->title());
     }

@@ -24,45 +24,54 @@
 /*
  * Colour tokens. This file is the ONLY place colour values live; views use the
  * utilities generated below (bg-surface, text-muted, bg-type-delivery, ...).
- * Brand: ETLS logo blue #0074b5 (primary) and red #c12f30 (accent). The red is only used for
- * destructive actions and errors, never as decoration, so "brand" and "danger" can't be confused.
+ * Brand: navy #183b63 (primary: sidebar, buttons, links, focus) and red #b82832 (accent: small
+ * highlights only). Errors and destructive actions have their own token, --danger, so "accent"
+ * and "danger" can't be confused.
  * Full 50-900 scales are in @theme below (bg-primary-50, text-accent-700, ...); the semantic
  * tokens here repeat the scale values they use, because the contrast test reads hex values.
  * Contrast (text >= 4.5:1, icons/control borders >= 3:1) is checked by tests/Unit/ThemeContrastTest.php.
  */
 :root {
-    /* Neutrals (Zenith greys): white page and cards, a light grey sidebar and table headers. */
-    --canvas: #ffffff; /* the page behind the cards, and the top bar */
-    --surface: #fafafa; /* table headers, disabled fields, inner panels, the search field */
-    --card: #ffffff;
-    --card-hover: #f3f4f6; /* hover on rows, menu entries and ghost buttons */
+    /* Neutrals: a pale blue-grey page, white cards and top bar, a navy sidebar. */
+    --canvas: #f2f6fa; /* the page behind the cards */
+    --surface: #f7f9fc; /* total rows, disabled fields, inner panels, the search field */
+    --card: #ffffff; /* cards, tables, menus and the top bar */
+    --row-stripe: #f7f9fc; /* every second row of a list (table[data-striped]) */
+    --row-hover: #eff4f9; /* hovered row, plain or striped: a step darker than the stripe */
+    --card-hover: #eef2f7; /* hover on rows, menu entries and ghost buttons */
     --fg: #18181b;
     --muted: #5f6571; /* Zenith's #6b7280 nudged darker: it is 4.4:1 on card-hover, below 4.5 */
     --subtle: #a1a1aa; /* placeholders and decorative only, never body text */
     --border: #e5e7eb; /* decorative dividers and card edges */
     --border-control: #d1d5db; /* input / select / outline button boundaries: soft grey, a step darker than --border (by choice, below 3:1 on white; focus ring marks the active field) */
 
-    --sidebar-bg: #fafafa;
-    --nav-text: #374151; /* sidebar entries */
-    --nav-icon: #4b5563;
-    --nav-active: #f4f4f5; /* the current page's entry (its text is the brand colour) */
+    --sidebar-bg: #183b63; /* the primary itself */
+    --nav-text: #ffffff; /* sidebar entries, their icons and focus ring */
+    --nav-icon: #ffffff;
+    --nav-muted: #c3cfdd; /* section headings (7.2:1 on the sidebar) */
+    --nav-line: #7089a6; /* dividers inside the sidebar */
+    --nav-hover: #1f4570; /* hovered entry */
+    --nav-active: #1652a8; /* the current page's entry (= --highlight), with the accent bar on its edge: white text 7.5:1 */
+    --logo-plate: #ffffff; /* behind the logo on the sidebar: its blue and white need a white background in both themes */
     --kbd: #e5e7eb; /* keyboard shortcut chip (Ctrl K in the search field) */
     --segmented: #f4f4f5; /* segmented control track */
     --segmented-active: #ffffff; /* its chosen segment */
 
-    --brand: #0074b5; /* primary-500: white text 5.0:1 */
-    --brand-hover: #00669f; /* primary-600 */
-    --brand-active: #00578a; /* primary-700, pressed */
-    /* "New …" / "Add …" buttons: hover goes lighter (less contrast), not darker. Follows --brand in both themes. */
+    --brand: #183b63; /* primary-500: white text 11.4:1 */
+    --brand-hover: #153457; /* primary-600 */
+    --brand-active: #112b48; /* primary-700, pressed */
+    /* "New …" / "Add …" buttons: hover goes lighter, not darker (dark theme: darker, a lighter one is below 4.5:1 with white text). */
     --brand-add-hover: color-mix(in srgb, var(--brand) 82%, #ffffff);
-    --brand-soft: #edf5fa; /* primary-50: active nav item, selected row, ghost hover */
+    --brand-soft: #e8eef5; /* selected row, current page, ghost hover */
     --on-brand: #ffffff;
-    --link: #0074b5; /* link text and active tab icons */
-    --print-head: #0074b5; /* printed lines table header (always light, white text 5.0:1) */
-    --danger: #c12f30; /* accent-500: error text and icons, outline destructive buttons */
+    --link: #183b63; /* link text, secondary button text and active tab icons */
+    --highlight: #1652a8; /* a brighter blue: the current sidebar entry and the "Clear filters" buttons (6.9:1 on white) */
+    --print-head: #183b63; /* printed lines table header (always light, white text 11.4:1) */
+    --accent: #b82832; /* accent-500: highlights only (the current sidebar entry's bar). Use sparingly; never for errors */
+    --danger: #c12f30; /* error text and icons, outline destructive buttons */
     --danger-strong: #c12f30; /* filled destructive buttons */
-    --danger-hover: #a92829; /* accent-600 */
-    --danger-soft: #fbf0f1; /* accent-50 */
+    --danger-hover: #a92829;
+    --danger-soft: #fbf0f1;
     --scrim: rgb(15 23 42 / 0.5); /* behind the confirmation modal */
 
     /* Transaction types: base = icon/accent, strong = filled buttons with white text, soft = tinted background. */
@@ -129,6 +138,8 @@
     --canvas: #09090b;
     --surface: #18181b;
     --card: #0f0f11;
+    --row-stripe: #151518;
+    --row-hover: #202024;
     --card-hover: #1c1c1f;
     --fg: #f4f4f5;
     --muted: #a1a1aa;
@@ -136,21 +147,28 @@
     --border: #27272a;
     --border-control: #6b6b74;
 
-    --sidebar-bg: #0c0c0e;
-    --nav-text: #d4d4d8;
-    --nav-icon: #a1a1aa;
-    --nav-active: #27272a;
+    --sidebar-bg: #10273f; /* the primary, a step darker */
+    --nav-text: #ffffff;
+    --nav-icon: #ffffff;
+    --nav-muted: #c3cfdd;
+    --nav-line: #7089a6;
+    --nav-hover: #183451;
+    --nav-active: #1652a8; /* same as light: white text 7.5:1 on it */
+    --logo-plate: #ffffff;
     --kbd: #27272a;
     --segmented: #1c1c1f;
     --segmented-active: #3f3f46;
 
-    --brand: #0679b9; /* a touch lighter than the logo blue: 3.6:1 against the card, white text 4.7:1 */
-    --brand-hover: #00669f;
-    --brand-active: #00578a;
-    --brand-soft: #13283d;
+    --brand: #3f74ad; /* the primary, lighter: 3.9:1 against the card, white text 4.9:1 */
+    --brand-hover: #34659a;
+    --brand-active: #2b5684;
+    --brand-add-hover: var(--brand-hover);
+    --brand-soft: #16283c;
     --on-brand: #ffffff;
-    --link: #5eb0e0; /* the brand itself is below 4.5:1 as text on the dark card */
-    --print-head: #0074b5; /* printouts are always light: same as the light theme */
+    --link: #8fb7e0; /* the brand itself is below 4.5:1 as text on the dark card */
+    --highlight: #8db4ee; /* #1652a8 is only 2.6:1 on the dark card: a lighter blue for text */
+    --print-head: #183b63; /* printouts are always light: same as the light theme */
+    --accent: #e0525c; /* the accent, lighter: 4.0:1 on the dark sidebar */
     --danger: #f08080;
     --danger-strong: #c12f30;
     --danger-hover: #a92829;
@@ -241,7 +259,7 @@
  * Never shrink the UI with zoom, transforms or a smaller root font size.
  */
 :root {
-    --fs-small: 0.7rem;
+    --fs-small: 0.75rem;
     --fs-label: 0.75rem; /* field labels (filters) */
     --fs-table: 0.8125rem;
     --fs-body: 0.8125rem;
@@ -270,6 +288,7 @@
     --pad-dialog: 1.25rem;
     --badge: 1.5rem;
     --empty: 3rem;
+    --feed: 4rem; /* two-line rows of the Home lists */
     --tile: 3.5rem;
     --tile-icon: 2rem;
     --page: 0.75rem;
@@ -341,27 +360,27 @@ html.print-view tfoot > tr {
 @theme {
     --color-*: initial;
 
-    /* Brand scales (the same in both themes): primary = logo blue, accent = logo red. */
-    --color-primary-50: #edf5fa;
-    --color-primary-100: #d9eaf4;
-    --color-primary-200: #add3e7;
-    --color-primary-300: #7ab7d9;
-    --color-primary-400: #4097c8;
-    --color-primary-500: #0074b5;
-    --color-primary-600: #00669f;
-    --color-primary-700: #00578a;
-    --color-primary-800: #004772;
-    --color-primary-900: #003759;
-    --color-accent-50: #fbf0f1;
-    --color-accent-100: #f6e0e0;
-    --color-accent-200: #ebbcbd;
-    --color-accent-300: #df9393;
-    --color-accent-400: #d16364;
-    --color-accent-500: #c12f30;
-    --color-accent-600: #a92829;
-    --color-accent-700: #912223;
-    --color-accent-800: #761a1c;
-    --color-accent-900: #5a1214;
+    /* Brand scales (the same in both themes): primary = navy, accent = red. */
+    --color-primary-50: #eef2f7;
+    --color-primary-100: #dce4ed;
+    --color-primary-200: #b3c3d6;
+    --color-primary-300: #829bb8;
+    --color-primary-400: #4a6c93;
+    --color-primary-500: #183b63;
+    --color-primary-600: #153457;
+    --color-primary-700: #112b48;
+    --color-primary-800: #0d2138;
+    --color-primary-900: #091727;
+    --color-accent-50: #fbeff0;
+    --color-accent-100: #f5dddf;
+    --color-accent-200: #e9b8bc;
+    --color-accent-300: #dc8e94;
+    --color-accent-400: #ca5a62;
+    --color-accent-500: #b82832;
+    --color-accent-600: #a1232c;
+    --color-accent-700: #8a1e26;
+    --color-accent-800: #70181f;
+    --color-accent-900: #551217;
     --font-sans: 'Inter Variable', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
 
     /*
@@ -393,12 +412,18 @@ html.print-view tfoot > tr {
     --color-sidebar: var(--sidebar-bg);
     --color-nav: var(--nav-text);
     --color-nav-icon: var(--nav-icon);
+    --color-nav-muted: var(--nav-muted);
+    --color-nav-line: var(--nav-line);
+    --color-nav-hover: var(--nav-hover);
     --color-nav-active: var(--nav-active);
+    --color-logo-plate: var(--logo-plate);
+    --color-accent: var(--accent);
     --color-kbd: var(--kbd);
     --color-segmented: var(--segmented);
     --color-segmented-active: var(--segmented-active);
     --color-surface: var(--surface);
     --color-card: var(--card);
+    --color-row-hover: var(--row-hover);
     --color-card-hover: var(--card-hover);
     --color-fg: var(--fg);
     --color-muted: var(--muted);
@@ -412,6 +437,7 @@ html.print-view tfoot > tr {
     --color-brand-soft: var(--brand-soft);
     --color-on-brand: var(--on-brand);
     --color-link: var(--link);
+    --color-highlight: var(--highlight);
     --color-print-head: var(--print-head);
     --color-danger: var(--danger);
     --color-danger-strong: var(--danger-strong);
@@ -500,6 +526,8 @@ html.print-view tfoot > tr {
     --spacing-dialog: var(--pad-dialog);
     --spacing-badge: var(--badge);
     --spacing-empty: var(--empty);
+    --spacing-feed: var(--feed);
+    --spacing-branch: calc(var(--control) / 2); /* under the middle of the parent's toggle (Roles tree) */
     --spacing-tile: var(--tile);
     --spacing-tile-icon: var(--tile-icon);
     --spacing-page: var(--page);
@@ -567,6 +595,31 @@ html[lang='ar'] {
         filter: brightness(0.94);
     }
 
+    /*
+     * Everything clickable shows the hand cursor (Tailwind 4 leaves buttons on the arrow), and a
+     * disabled control shows that it can't be used. :where keeps it overridable (cursor-wait …).
+     */
+    :where(
+        button,
+        [role='button'],
+        [role='tab'],
+        [role='menuitem'],
+        [role='option'],
+        summary,
+        select,
+        label[for],
+        label:has(> input[type='checkbox'], > input[type='radio']),
+        input:is([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='submit'], [type='button'], [type='reset']),
+        [wire\:click]:not(input, textarea)
+    ) {
+        cursor: pointer;
+    }
+
+    :where(button, select, input, textarea, [role='button']):disabled,
+    :where([aria-disabled='true']) {
+        cursor: not-allowed;
+    }
+
     :where(a, button, [role='button'], summary, [tabindex]):focus-visible {
         outline: 2px solid var(--brand);
         outline-offset: 2px;
@@ -575,6 +628,17 @@ html[lang='ar'] {
     /* wire:navigate's progress bar grows from the start edge: mirrored in Arabic. */
     [dir='rtl'] #nprogress .bar {
         scale: -1 1;
+    }
+}
+
+/*
+ * Striped lists: every second row is tinted. Below the utilities, so hover:bg-row-hover wins.
+ * A list whose records span several rows (Trips) says the stripe per record: data-stripe="on|off".
+ */
+@layer components {
+    table[data-striped] > tbody > tr:nth-child(even):not([data-stripe]),
+    table[data-striped] > tbody > tr[data-stripe='on'] {
+        background-color: var(--row-stripe);
     }
 }
 

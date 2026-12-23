@@ -7,7 +7,7 @@
 
     Layout (CLAUDE.md "Responsive layout"): the filters first, with equal widths,
     4 per row on desktop and 2 on tablet; then the toolbar right above the table:
-    "Rows per page" (x-per-page), the search and "Clear filters" at the start, Columns, Excel and PDF at the end.
+    the search and "Clear filters" at the start, "Rows per page", Columns, Excel and PDF at the end (x-list-tools).
     On a phone the filters sit behind a "Filters · 2" button next to the search,
     in a panel with "Apply" and "Clear filters".
 --}}
@@ -16,17 +16,17 @@
 @php
     $control = 'h-control w-full rounded-lg border border-control bg-card text-body text-fg focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20';
     $invalid = 'h-control w-full rounded-lg border border-danger bg-card text-body text-fg focus:outline-none focus:ring-2 focus:ring-danger/20';
-    $button = 'flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-fg hover:bg-card-hover';
-    // "Clear filters": a light button in the brand blue (solid blue is kept for the main action).
-    $clear = 'flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-link hover:bg-brand-soft';
+    $button = 'flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-link hover:bg-card-hover';
+    // "Clear filters": a light button in the highlight blue (solid blue is kept for the main action).
+    $clear = 'flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-3 text-body font-semibold text-highlight hover:bg-brand-soft';
     $searches = array_filter($definitions, fn ($filter) => $filter->type === 'search');
     $others = array_filter($definitions, fn ($filter) => $filter->type !== 'search');
     $active = count(array_filter($others, fn ($filter) => ($values[$filter->name] ?? '') !== ($defaults[$filter->name] ?? '')));
-    $tools = ($columns !== null && $list !== null) || $exportable;
+    $tools = ($columns !== null && $list !== null) || $exportable || method_exists($__livewire ?? '', 'perPageOptions');
 @endphp
 
 <div
-    {{-- Straight on the page (no card): the fields' own borders frame them. --}}
+    {{-- No card of its own: on a list it sits in the list's card (x-list-card), above the table. --}}
     {{ $attributes->class('flex flex-col gap-3 print:hidden') }}
     role="search"
     data-filters-bar
@@ -102,7 +102,7 @@
             @endif
 
             <div class="flex gap-3 md:hidden">
-                <button type="button" wire:click="resetFilters" x-on:click="panel = false" class="{{ $button }} flex-1">
+                <button type="button" wire:click="resetFilters" x-on:click="panel = false" class="{{ $clear }} flex-1">
                     {{ __('transactions.filters.reset') }}
                 </button>
                 <button type="button" data-filters-apply x-on:click="panel = false" class="flex h-control flex-1 items-center justify-center rounded-lg bg-brand px-3 text-body font-semibold text-on-brand hover:bg-brand-hover">
@@ -112,10 +112,8 @@
         </div>
     @endif
 
-    {{-- Toolbar, right above the table: search and "Clear filters" | Columns, Excel, PDF. --}}
+    {{-- Toolbar, right above the table: search and "Clear filters" | Rows per page, Columns, Excel, PDF. --}}
     <div data-list-toolbar class="flex flex-wrap items-end gap-3">
-        <x-per-page />
-
         @foreach ($searches as $filter)
             @php($id = 'report-filter-'.$filter->name)
             <div class="min-w-0 flex-1 basis-48 md:max-w-sm">
@@ -142,13 +140,7 @@
         </button>
 
         @if ($tools)
-            {{-- Phone: a row of its own under the search, buttons sharing the width. --}}
-            <div class="ms-auto flex flex-wrap items-center gap-2 max-md:w-full max-md:[&>*]:flex-1">
-                @if ($columns !== null && $list !== null)
-                    <x-list-columns :columns="$columns" :list="$list" />
-                @endif
-                <x-report.export-buttons :exportable="$exportable" />
-            </div>
+            <x-list-tools :columns="$columns" :list="$list" :exportable="$exportable" />
         @endif
     </div>
 </div>

@@ -433,6 +433,18 @@ it('marks a delivery note delivered short on the list', function () {
     expect(collect($rows->items())->pluck('short', 'reference')->sortKeys()->all())->toBe(collect([$note->doc_no => true, $full->doc_no => false])->sortKeys()->all());
 });
 
+it('leaves the dispatched and delivered times off the printed delivery note', function () {
+    $note = $this->stock->deliver([$this->stock->line('BEANS', 1, 'BOX')]);
+
+    $this->actingAs($this->stock->user)->get(route('delivery-note.show', $note->doc_no))
+        ->assertSee(__('deliveries.details.delivered_on'));
+
+    $this->get(route('delivery-note.print', $note->doc_no))
+        ->assertOk()
+        ->assertDontSee(__('deliveries.details.dispatched_on'))
+        ->assertDontSee(__('deliveries.details.delivered_on'));
+});
+
 it('shows on the list the day a delivery note was delivered, and nothing before that', function () {
     $delivered = $this->stock->deliver([$this->stock->line('BEANS', 1, 'BOX')]);
     $waiting = $this->stock->confirmOrder([$this->stock->line('BEANS', 2, 'BOX')]);

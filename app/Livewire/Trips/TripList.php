@@ -12,6 +12,7 @@ use App\Models\Trip;
 use App\Models\User;
 use App\Support\DateRange;
 use App\Support\Ids;
+use App\Support\Lists\StatusTabs;
 use App\Support\Notify;
 use App\Support\Trips\Trips;
 use Illuminate\Contracts\View\View;
@@ -37,7 +38,7 @@ class TripList extends Component
 
     public const PER_PAGE = 10;
 
-    /** A warehouse id, or '' for all the user's warehouses. */
+    /** A warehouse id, or '' for all the user's warehouses (where the list starts). */
     public string $warehouse = '';
 
     public string $search = '';
@@ -59,7 +60,6 @@ class TripList extends Component
     public function mount(): void
     {
         $this->authorize('viewAny', Trip::class);
-        $this->warehouse = count($this->warehouseOptions()) > 1 ? (string) $this->user()->defaultWarehouseId() : '';
     }
 
     public function updating(string $property): void
@@ -85,7 +85,6 @@ class TripList extends Component
     public function resetFilters(): void
     {
         $this->clearListState();
-        $this->warehouse = count($this->warehouseOptions()) > 1 ? (string) $this->user()->defaultWarehouseId() : '';
     }
 
     protected function exportTitle(): string
@@ -137,7 +136,13 @@ class TripList extends Component
             'manyWarehouses' => count($warehouses) > 1,
             'customers' => $this->user()->isCustomerUser() ? null : Customer::where('active', true)->orderBy('name')->pluck('name', 'id')->all(),
             'drivers' => Driver::query()->orderBy('name')->orderBy('id')->pluck('name', 'id')->all(),
-            'statuses' => Trips::paymentOptions(),
+            // Not paid / Paid: tabs above the table, no Status dropdown.
+            'tabs' => StatusTabs::make(
+                Trips::paymentOptions(),
+                array_map(fn (string $status) => Trips::paymentTone($status), array_combine(array_keys(Trips::paymentOptions()), array_keys(Trips::paymentOptions()))),
+                $this->rowsLoaded && ! $this->dates()->invalid() ? Trips::paymentCounts($this->filters()) : null,
+                __('lists.tabs.all'),
+            ),
             'tripTypes' => Trips::typeOptions(),
             'dateError' => $this->dates()->invalid(),
             'canCreate' => $this->user()->can('create', Trip::class),

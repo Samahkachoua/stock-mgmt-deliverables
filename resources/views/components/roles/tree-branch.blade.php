@@ -39,7 +39,7 @@
             <span class="shrink-0 text-small text-muted tabular" x-text="countText(ids)"></span>
         </label>
     </div>
-    <ul id="{{ $node }}" x-show="isOpen(@js($key), {{ $default }})" class="ms-[calc(var(--control)/2)] border-s border-default ps-3">
+    <ul id="{{ $node }}" x-show="isOpen(@js($key), {{ $default }})" class="ms-branch border-s border-default ps-3">
         {{ $slot }}
     </ul>
 </li>

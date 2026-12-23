@@ -100,6 +100,13 @@ return [
             ['route' => 'damage', 'permission' => 'documents.damage', 'label' => 'transactions.types.damage.title', 'icon' => 'report', 'type' => 'damage'],
             ['route' => 'opening-balance', 'permission' => 'documents.opening-balance', 'label' => 'transactions.types.opening.title', 'icon' => 'account_balance_wallet', 'type' => 'opening'],
         ]],
+        // Pallets in and out per day, beside the item stock.
+        ['label' => 'nav.sections.tracker', 'items' => [
+            ['route' => 'daily-tracker', 'permission' => 'pallet.view', 'label' => 'tracker.movements', 'icon' => 'inventory', 'type' => null],
+            ['route' => 'tracker-adjustment', 'permission' => 'pallet.adjust', 'label' => 'tracker.adjustment.title', 'icon' => 'tune', 'type' => null],
+            ['route' => 'tracker-opening', 'permission' => 'pallet.opening', 'label' => 'tracker.opening.list_title', 'icon' => 'account_balance_wallet', 'type' => null],
+            ['route' => 'tracker-month-close', 'permission' => 'pallet.close', 'label' => 'tracker.months.title', 'icon' => 'lock', 'type' => null],
+        ]],
         ['label' => null, 'items' => [
             ['route' => 'reports', 'permission' => 'reports.open', 'label' => 'nav.reports', 'icon' => 'description', 'type' => null],
         ]],

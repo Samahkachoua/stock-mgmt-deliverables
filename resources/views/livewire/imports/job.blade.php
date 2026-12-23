@@ -35,7 +35,7 @@
     @elseif ($job->status === 'FAILED')
         <section class="flex flex-col items-start gap-4 rounded-xl border p-card {{ config('ui.statuses.rejected') }}" role="alert">
             <p class="flex items-center gap-2 text-lead font-semibold"><x-icon name="warning" />{{ $job->error_message }}</p>
-            <a href="{{ route('imports.create', $import->slug()) }}" wire:navigate class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg hover:bg-card-hover">
+            <a href="{{ route('imports.create', $import->slug()) }}" wire:navigate class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-link hover:bg-card-hover">
                 <x-icon name="upload" />{{ __('imports.check.upload_another') }}
             </a>
         </section>
@@ -89,8 +89,11 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-h3 font-semibold text-fg">{{ $counts['warnings'] + $counts['errors'] > 0 ? __('imports.check.problems_heading') : __('imports.check.no_problems') }}</h2>
                 <div class="flex flex-wrap gap-3">
+                    @if ($problems && $problems->total() > 0)
+                        <x-per-page />
+                    @endif
                     @if ($counts['warnings'] + $counts['errors'] > 0)
-                        <a href="{{ route('imports.errors', $job->id) }}" download class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg shadow-card hover:bg-card-hover">
+                        <a href="{{ route('imports.errors', $job->id) }}" download class="flex h-control items-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-link shadow-card hover:bg-card-hover">
                             <x-icon name="download" class="text-muted" />{{ __('imports.check.download_errors') }}
                         </a>
                     @endif
@@ -142,7 +145,7 @@
                     {{ $counts['errors'] > 0 ? trans_choice('imports.check.errors_left_out', $counts['errors'], ['count' => Format::qty($counts['errors'])]) : __('imports.check.nothing_saved_yet') }}
                 </p>
                 <div class="flex items-center gap-3">
-                    <a href="{{ route('imports.create', $import->slug()) }}" wire:navigate class="flex h-control items-center rounded-lg px-4 text-body font-semibold text-fg hover:bg-card-hover">{{ __('imports.check.upload_another') }}</a>
+                    <a href="{{ route('imports.create', $import->slug()) }}" wire:navigate class="flex h-control items-center rounded-lg px-4 text-body font-semibold text-link hover:bg-card-hover">{{ __('imports.check.upload_another') }}</a>
                     <x-submit-button target="import" action="import" icon="check" :disabled="$importable === 0">
                         {{ trans_choice('imports.check.import_button', $importable, ['count' => Format::qty($importable)]) }}
                     </x-submit-button>

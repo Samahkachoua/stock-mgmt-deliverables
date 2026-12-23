@@ -1,6 +1,6 @@
 <x-settings.layout>
     <form wire:submit="save" class="rounded-xl border border-default bg-card p-card shadow-card" novalidate>
-        <h2 class="text-h2 font-semibold text-fg">{{ __('settings.limits.heading') }}</h2>
+        <x-section-title>{{ __('settings.limits.heading') }}</x-section-title>
         <p class="mt-1 text-body text-muted">{{ __('settings.limits.description') }}</p>
 
         @if ($this->types->isEmpty())

@@ -6,6 +6,8 @@
 return [
     'page_title' => 'الرئيسية',
     'title' => ':greeting، :name',
+    // Staff Home page title, above today's date.
+    'overview' => 'نظرة عامة على المستودعات',
     'greeting' => [
         'morning' => 'صباح الخير',
         'afternoon' => 'مساء الخير',
@@ -21,6 +23,10 @@ return [
     'waiting_card' => ':label: :count',
     'caught_up_on' => 'لا شيء بانتظارك في:',
     'all_caught_up' => 'لا شيء بانتظارك:',
+    'attention_empty' => 'لا شيء بانتظارك الآن.',
+    // Staff Home: the card holding the "All caught up on" line; each entry with its count.
+    'status' => 'حالة العمليات',
+    'caught_up_item' => ':label (:count)',
     'arriving' => 'تحويلات في الطريق إليك',
     'chips' => [
         'overdue' => 'متأخر',
@@ -50,6 +56,7 @@ return [
     'lines' => '{0} لا بنود|{1} بند واحد|{2} بندان|[3,10] :count بنود|[11,*] :count بندًا',
 
     'start' => 'ابدأ عملية جديدة',
+    'quick' => 'إجراءات سريعة',
     'more' => 'المزيد:',
     'new_item' => 'إضافة صنف جديد',
     'nothing_to_create' => 'يمكنك الاطلاع على المخزون والعمليات دون إنشائها. اطلب ذلك من المسؤول عند الحاجة.',
@@ -60,6 +67,7 @@ return [
         'items_note' => '{0} لا مخزون بعد|{1} لعميل واحد|{2} لعميلين|[3,10] لـ :count عملاء|[11,*] لـ :count عميلًا',
         'orders' => 'طلبات مفتوحة',
         'orders_note' => ':confirm للتأكيد · :dispatch للشحن · :transit في الطريق',
+        'arriving' => 'تحويلات واردة',
         'expiring' => 'تنتهي خلال :days يومًا',
         'lots' => '{0} دفعة|{1} دفعة|{2} دفعتان|[3,10] دفعات|[11,*] دفعة',
         'expiring_none' => 'لا شيء ينتهي قريبًا',
@@ -81,6 +89,8 @@ return [
     ],
 
     'customer' => [
+        // Under "Open orders" in the figures: how many of the customer's orders are on their way.
+        'figures_on_way' => '{0} لا شيء في الطريق|[1,*] :count في الطريق',
         'check' => [
             'title' => 'تحقّق من مخزونك',
             'label' => 'اسم الصنف أو رمزه',
@@ -126,12 +136,6 @@ return [
             'no_batch' => 'بلا دفعة',
             'left' => ':date · :days',
             'days' => '{0} اليوم|{1} يوم واحد|{2} يومان|[3,10] :count أيام|[11,*] :count يومًا',
-        ],
-        'orders' => [
-            'title' => 'طلباتك المفتوحة',
-            'all' => 'كل الطلبات',
-            'empty' => 'لا طلبات مفتوحة. تظهر هنا الطلبات التي لم يؤكدها المستودع بعد.',
-            'line' => ':lines · حُفظ في :saved',
         ],
     ],
 

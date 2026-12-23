@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Gate;
  *
  * @phpstan-type Card array{key: string, icon: string, tone: string, chip: string, count: int, label: string, subtitle: string, action: string}
  * @phpstan-type QueueRow array{number: string, kind: TypeUi|DraftUi, draft: bool, status: string, line: string, late: bool, url: string}
- * @phpstan-type Glance array{key: string, label: string, value: string, unit: string, note: string, alert: bool}
+ * @phpstan-type Glance array{key: string, icon: string, label: string, value: string, unit: string, note: string, alert: bool}
  */
 final class StaffHome
 {
@@ -156,8 +156,9 @@ final class StaffHome
     }
 
     /**
-     * "<Warehouse> at a glance": items in stock, open orders, lots expiring
-     * soon. Never a sum of quantities of different items.
+     * "<Warehouse> at a glance" (the figures across the top of Home): items in
+     * stock, open orders, transfers on the way in, lots expiring soon. Never a
+     * sum of quantities of different items.
      *
      * @return list<Glance>
      */
@@ -173,6 +174,7 @@ final class StaffHome
 
         $figures = [[
             'key' => 'items',
+            'icon' => 'inventory_2',
             'label' => __('home.glance.items'),
             'value' => Format::qty($items),
             'unit' => '',
@@ -184,6 +186,7 @@ final class StaffHome
         if ($open !== null) {
             $figures[] = [
                 'key' => 'orders',
+                'icon' => 'description',
                 'label' => __('home.glance.orders'),
                 'value' => Format::qty(array_sum($open)),
                 'unit' => '',
@@ -192,9 +195,24 @@ final class StaffHome
             ];
         }
 
+        // Same count and permissions as the "Transfers on the way to you" card.
+        $transfer = TransactionTypes::all()['TRANSFER'] ?? null;
+        if ($transfer !== null && $this->user->hasPermission('stock.transfer.receive')) {
+            $figures[] = [
+                'key' => 'arriving',
+                'icon' => 'local_shipping',
+                'label' => __('home.glance.arriving'),
+                'value' => Format::qty($this->arriving()->count()),
+                'unit' => '',
+                'note' => '',
+                'alert' => false,
+            ];
+        }
+
         $expiring = self::expiring($this->warehouseIds, self::EXPIRY_DAYS);
         $figures[] = [
             'key' => 'expiring',
+            'icon' => 'calendar_today',
             'label' => __('home.glance.expiring', ['days' => Format::qty(self::EXPIRY_DAYS)]),
             'value' => Format::qty($expiring['lots']),
             'unit' => trans_choice('home.glance.lots', $expiring['lots']),

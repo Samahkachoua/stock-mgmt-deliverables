@@ -12,7 +12,7 @@
         @if ($sent)
             {{-- The same message whether or not the email is registered. --}}
             <div class="mt-4 flex items-start gap-3 rounded-lg border border-default bg-surface p-4" role="status">
-                <x-icon name="mail" class="mt-0.5 size-5 shrink-0 text-brand" />
+                <x-icon name="mail" class="mt-0.5 size-5 shrink-0 text-link" />
                 <p class="text-body text-fg">{{ __('auth.forgot.sent') }}</p>
             </div>
         @else
@@ -47,7 +47,7 @@
             </form>
         @endif
 
-        <a href="{{ route('login') }}" class="mt-4 inline-flex min-h-control items-center gap-2 text-body font-semibold text-brand hover:underline">
+        <a href="{{ route('login') }}" class="mt-4 inline-flex min-h-control items-center gap-2 text-body font-semibold text-link hover:underline">
             <x-icon name="arrow_back" class="size-4 rtl:-scale-x-100" />
             {{ __('auth.back_to_sign_in') }}
         </a>

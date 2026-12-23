@@ -239,6 +239,18 @@ class Announcements extends MasterDataPage
         return $record->title_en;
     }
 
+    /** Scheduled / Active / Ended, as Announcement::state() decides them now. */
+    protected function statuses(): array
+    {
+        $now = CarbonImmutable::now();
+
+        return [
+            'scheduled' => ['label' => __('announcements.states.scheduled'), 'tone' => 'transit', 'icon' => 'schedule', 'where' => fn (Builder $query) => $query->where('starts_at', '>', $now)],
+            'active' => ['label' => __('announcements.states.active'), 'tone' => 'completed', 'icon' => 'campaign', 'where' => fn (Builder $query) => $query->where('starts_at', '<=', $now)->where('ends_at', '>', $now)],
+            'ended' => ['label' => __('announcements.states.ended'), 'tone' => 'cancelled', 'icon' => 'history', 'where' => fn (Builder $query) => $query->where('starts_at', '<=', $now)->where('ends_at', '<=', $now)],
+        ];
+    }
+
     protected function viewName(): string
     {
         return 'livewire.settings.announcements';

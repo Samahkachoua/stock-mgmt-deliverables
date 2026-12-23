@@ -8,8 +8,10 @@ use App\Services\Stock\DeliveredLine;
 use App\Services\Stock\Exceptions\PostingRejected;
 use App\Services\Stock\PostingService;
 use App\Support\CcEmail;
+use App\Support\CompanyTime;
 use App\Support\Deliveries\DeliveryNotePdf;
 use App\Support\Deliveries\DeliveryNotifier;
+use App\Support\Format;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -68,7 +70,9 @@ it('emails the branch manager once the delivery is confirmed, with what was deli
     expect($mail->envelope()->subject)->toBe(__('deliveries.mail.subject', ['order' => $order, 'reference' => $note->doc_no, 'branch' => 'Harbour', 'customer' => 'Acme Foods']))
         // A short message: delivered, and the note is attached.
         ->and($html)->toContain($note->doc_no, $order, 'Harbour', 'Acme Foods', e(__('deliveries.mail.attached', ['reference' => $note->doc_no])))
-        ->not->toContain('Canned Beans');
+        ->not->toContain('Canned Beans')
+        // Not when it was delivered.
+        ->not->toContain(Format::date(CompanyTime::today()));
 
     // The Delivery note as a PDF, every line, with what was delivered short.
     $attachments = $mail->attachments();

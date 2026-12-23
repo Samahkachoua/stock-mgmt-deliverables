@@ -132,7 +132,7 @@ it('exports to Excel grouped per item, with collapsible lots and a Total per ite
         ->and($sheet->getStyle('J12')->getFont()->getBold())->toBeTrue()
         ->and($sheet->getStyle('A8')->getFont()->getBold())->toBeTrue()  // Yogurt's SKU on its first lot
         ->and($sheet->getStyle('F8')->getFont()->getBold())->toBeFalse() // its expiry date is not
-        ->and($sheet->getAutoFilter()->getRange())->toBe('A1:J12')
+        ->and($sheet->getAutoFilter()->getRange())->toBe('A1:K12')
         ->and($sheet->getFreezePane())->toBe('A2');
 });
 

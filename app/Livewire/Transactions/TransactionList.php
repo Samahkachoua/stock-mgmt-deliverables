@@ -11,6 +11,7 @@ use App\Models\CustomerBranch;
 use App\Models\User;
 use App\Support\DateRange;
 use App\Support\Ids;
+use App\Support\Lists\StatusTabs;
 use App\Support\Notify;
 use App\Support\Transactions\Documents;
 use App\Support\Transactions\Statuses;
@@ -68,7 +69,7 @@ class TransactionList extends Component
     /** Transfers: '' (both), incoming or outgoing. */
     public string $direction = '';
 
-    /** One of the user's warehouses, or 'all' of them; starts on their default warehouse. */
+    /** One of the user's warehouses, or 'all' of them; starts on validWarehouse(''). */
     public string $warehouse = '';
 
     /** @var array<string, string>|null per-request cache: the user's warehouses, id => name */
@@ -113,7 +114,7 @@ class TransactionList extends Component
     public function resetFilters(): void
     {
         $this->clearListState();
-        // Back to the user's default warehouse.
+        // Back to where the list starts: all the user's warehouses, or their default one.
         $this->warehouse = $this->validWarehouse('');
     }
 
@@ -155,6 +156,7 @@ class TransactionList extends Component
     {
         $type = $this->typeUi();
         $pendingFirst = $type->approvePermission() !== null && Gate::allows($type->approvePermission());
+        $statuses = Statuses::options($type);
 
         return view('livewire.transactions.list', [
             'ui' => $type,
@@ -162,8 +164,13 @@ class TransactionList extends Component
             'total' => $rows->isEmpty() ? null : $this->total($type),
             'customers' => Customer::orderBy('name')->pluck('name', 'id')->all(),
             'branches' => $type->hasListColumn('branch') ? $this->branchOptions() : null,
-            'statuses' => Statuses::options($type),
-            'pendingFirst' => $pendingFirst,
+            // Statuses are tabs above the table, not a Status dropdown.
+            'tabs' => StatusTabs::wanted($statuses) ? StatusTabs::make(
+                $statuses,
+                array_map(fn (string $code) => config('transactions.statuses.'.$code.'.token') ?? 'cancelled', array_combine(array_keys($statuses), array_keys($statuses))),
+                $this->rowsLoaded && ! $this->datesInvalid() ? Documents::statusCounts($type, $this->warehouseIds(), $this->filters()) : null,
+                __('lists.tabs.all'),
+            ) : null,
             'dateError' => $this->dates()->invalid(),
             'deliveredDates' => $type->hasListColumn('delivered'),
             'deliveredError' => $this->delivered()->invalid(),
@@ -283,12 +290,17 @@ class TransactionList extends Component
 
     /**
      * 'all', or one of the user's warehouses; anything else (nothing yet, a
-     * warehouse taken away) becomes their default warehouse.
+     * warehouse taken away) becomes where the type's list starts: all of them
+     * (`list_all_warehouses` in config/transactions.php) or their default one.
      */
     private function validWarehouse(string $value): string
     {
         if ($value === 'all' || array_key_exists($value, $this->warehouseOptions())) {
             return $value;
+        }
+
+        if ($this->typeUi()->listsAllWarehouses() && count($this->warehouseOptions()) > 1) {
+            return 'all';
         }
 
         $user = Auth::user();

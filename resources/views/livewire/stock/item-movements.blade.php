@@ -9,7 +9,7 @@
         </div>
         <div class="grid w-full grid-cols-1 gap-3 md:w-auto md:grid-cols-[13rem_13rem_auto] print:hidden" role="search">
             <x-date-range :error="$dateError" />
-            <button type="button" wire:click="resetFilters" class="flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-fg hover:bg-card-hover">
+            <button type="button" wire:click="resetFilters" class="flex h-control shrink-0 items-center justify-center gap-2 rounded-lg border border-control bg-card px-4 text-body font-semibold text-highlight hover:bg-brand-soft">
                 <x-icon name="filter_alt_off" class="text-muted" />
                 {{ __('transactions.filters.reset') }}
             </button>
@@ -23,7 +23,7 @@
             <p class="px-edge pb-card text-body text-muted">{{ __($filtered ? 'reports.item.no_movements_in_dates' : 'reports.item.no_movements') }}</p>
         @else
             <div class="relative overflow-x-auto">
-                <table class="cards w-full text-table xl:min-w-[760px]">
+                <table data-striped class="cards w-full text-table xl:min-w-[760px]">
                     <thead>
                         <tr class="h-thead border-b border-default bg-card text-table font-semibold text-fg">
                             <th scope="col" class="ps-edge text-start">{{ __('reports.columns.date') }}</th>

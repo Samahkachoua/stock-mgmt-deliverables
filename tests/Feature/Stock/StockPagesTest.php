@@ -22,28 +22,27 @@ beforeEach(function () {
 
 // Lists
 
-it('lists the documents of the current warehouse with their item count, and no total quantity', function () {
+it('lists the documents of the chosen warehouse with their item count, and no total quantity', function () {
     $receipt = $this->stock->post('IN', [$this->stock->line('BEANS', 3, 'BOX'), $this->stock->line('BEANS', 4)]);
 
     $other = Warehouse::factory()->create(['name' => 'Tripoli']);
     $this->stock->user->warehouses()->attach($other);
     $elsewhere = $this->stock->post('IN', [$this->stock->line('BEANS', 1)], $this->stock->user->fresh(), $other);
 
-    $this->actingAs($this->stock->user)
+    // Receipts start on "All my warehouses" (list_all_warehouses).
+    $this->actingAs($this->stock->user->fresh())
         ->get(route('receive'))
         ->assertOk()
         ->assertSee($receipt->doc_no)
         ->assertSee('2 items')
         ->assertDontSee('40 units')
+        ->assertDontSee('40 Piece')
         ->assertSee('Acme Foods')
-        ->assertDontSee($elsewhere->doc_no);
+        ->assertSee($elsewhere->doc_no);
 
-    // A new session: the list remembers the warehouse chosen in this one.
-    $this->flushSession();
-    $this->actingAs(startIn($this->stock->user->fresh(), $other))
-        ->get(route('receive'))
-        ->assertSee($elsewhere->doc_no)
-        ->assertDontSee($receipt->doc_no);
+    $list = Livewire::actingAs($this->stock->user->fresh())->test(TransactionList::class, ['type' => 'IN']);
+    $list->set('warehouse', $this->stock->warehouse->id)->assertSee($receipt->doc_no)->assertDontSee($elsewhere->doc_no);
+    $list->set('warehouse', $other->id)->assertSee($elsewhere->doc_no)->assertDontSee($receipt->doc_no);
 });
 
 it('filters real documents by reference, customer, status and date', function () {

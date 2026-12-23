@@ -40,20 +40,29 @@ function contrastPairs(): array
         ['fg', 'surface', 4.5], ['fg', 'card', 4.5], ['fg', 'card-hover', 4.5],
         ['muted', 'surface', 4.5], ['muted', 'card', 4.5], ['muted', 'card-hover', 4.5],
         ['on-brand', 'brand', 4.5], ['on-brand', 'brand-hover', 4.5], ['on-brand', 'brand-active', 4.5],
-        ['link', 'brand-soft', 4.5], ['fg', 'brand-soft', 4.5],      // active nav item, current page
+        ['link', 'brand-soft', 4.5], ['fg', 'brand-soft', 4.5],      // selected row, current page
         ['danger', 'card', 4.5], ['danger', 'danger-soft', 4.5], ['danger', 'surface', 4.5],
         ['on-brand', 'danger-strong', 4.5], ['on-brand', 'danger-hover', 4.5], // filled destructive buttons
         ['border-control', 'card', 3.0], ['border-control', 'surface', 3.0],
         ['brand', 'card', 3.0],
         ['link', 'card', 4.5], ['link', 'surface', 4.5], ['link', 'card-hover', 4.5],
+        ['highlight', 'card', 4.5], ['highlight', 'brand-soft', 4.5], ['highlight', 'surface', 4.5], // "Clear filters"
         ['fg', 'canvas', 4.5], ['muted', 'canvas', 4.5], ['link', 'canvas', 4.5], ['border-control', 'canvas', 3.0],
-        // Sidebar: entries on its background, hovered and current (current = brand-coloured text).
-        ['nav-text', 'sidebar-bg', 4.5], ['nav-text', 'card-hover', 4.5], ['muted', 'sidebar-bg', 4.5],
-        ['nav-icon', 'sidebar-bg', 3.0], ['nav-icon', 'card-hover', 3.0],
-        ['link', 'nav-active', 4.5], ['link', 'sidebar-bg', 4.5],
+        // Sidebar: headings, entries on its background, hovered and current, and its dividers.
+        ['nav-text', 'sidebar-bg', 4.5], ['nav-text', 'nav-hover', 4.5], ['nav-text', 'nav-active', 4.5],
+        ['nav-icon', 'sidebar-bg', 3.0], ['nav-icon', 'nav-hover', 3.0], ['nav-icon', 'nav-active', 3.0],
+        ['nav-muted', 'sidebar-bg', 4.5], ['nav-line', 'sidebar-bg', 3.0],
+        ['danger', 'canvas', 4.5],
         ['muted', 'kbd', 4.5],                                         // Ctrl K chip
         ['fg', 'segmented-active', 4.5], ['muted', 'segmented', 4.5], // segmented control
     ];
+
+    // Lists: every second row, and the hovered row.
+    foreach (['row-stripe', 'row-hover'] as $row) {
+        foreach (['fg', 'muted', 'link', 'danger', 'status-pending', 'status-transit', 'status-completed', 'status-rejected', 'status-cancelled'] as $text) {
+            $pairs[] = [$text, $row, 4.5];
+        }
+    }
 
     foreach (['receive', 'delivery', 'transfer', 'adjustment', 'damage', 'opening'] as $type) {
         $pairs[] = ["type-$type", 'card', 3.0];                 // sidebar / header icons

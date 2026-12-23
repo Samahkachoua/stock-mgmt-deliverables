@@ -293,12 +293,10 @@ it('lists pending documents first for approvers', function () {
     // now() is the same for the whole test transaction: make the pending one older.
     DB::table('stock_transaction')->where('id', $pending->id)->update(['created_at' => now()->subHour()]);
 
-    $manager = Livewire::actingAs($this->manager)->test(TransactionList::class, ['type' => 'DAMAGE'])
-        ->assertSee(__('transactions.filters.pending_first'));
+    $manager = Livewire::actingAs($this->manager)->test(TransactionList::class, ['type' => 'DAMAGE']);
     expect(strpos($manager->html(), $pending->doc_no))->toBeLessThan(strpos($manager->html(), $later->doc_no));
 
     // Others see the newest first.
-    $operator = Livewire::actingAs($this->operator)->test(TransactionList::class, ['type' => 'DAMAGE'])
-        ->assertDontSee(__('transactions.filters.pending_first'));
+    $operator = Livewire::actingAs($this->operator)->test(TransactionList::class, ['type' => 'DAMAGE']);
     expect(strpos($operator->html(), $later->doc_no))->toBeLessThan(strpos($operator->html(), $pending->doc_no));
 });

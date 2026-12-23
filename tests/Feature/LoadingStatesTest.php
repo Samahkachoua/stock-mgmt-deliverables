@@ -229,7 +229,7 @@ it('shows skeleton rows matching the columns on the first load, then the rows', 
     $reference = $stock->post('IN', [$stock->line('BEANS', 1)])->doc_no;
 
     $list = loadingList($stock);
-    $columns = 7 + 1; // Reference … Created by, and the row arrow
+    $columns = 6 + 1; // Reference, Date, Items, Draft receipt, Status, Created by, and the row arrow
 
     expect($list->get('rowsLoaded'))->toBeFalse()
         ->and($list->html())

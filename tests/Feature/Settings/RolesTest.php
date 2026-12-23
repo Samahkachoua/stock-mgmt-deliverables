@@ -61,7 +61,7 @@ it('groups every permission into a section and module of the tree', function () 
     $inTree = collect($tree)->flatMap(fn (array $section) => collect($section['modules'])->flatMap(fn (array $module) => $module['permissions']->pluck('code')))->sort()->values()->all();
 
     expect($inTree)->toBe(Permission::orderBy('code')->pluck('code')->sort()->values()->all())
-        ->and(array_column($tree, 'key'))->toBe(['inbound', 'outbound', 'inventory', 'reports', 'setup'])
+        ->and(array_column($tree, 'key'))->toBe(['inbound', 'outbound', 'inventory', 'tracker', 'reports', 'setup'])
         ->and(collect($tree)->firstWhere('key', 'inbound')['modules'][0]['key'])->toBe('DRAFT_IN');
 });
 

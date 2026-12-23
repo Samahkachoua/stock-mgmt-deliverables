@@ -2,6 +2,9 @@
 
 namespace App\Support\Pdf;
 
+use Mpdf\Config\ConfigVariables;
+use Mpdf\Config\FontVariables;
+use Mpdf\Language\LanguageToFont;
 use Mpdf\Mpdf;
 
 /**
@@ -41,6 +44,49 @@ final class PdfMaker
         $mpdf->WriteHTML($html);
 
         return $mpdf->Output('', 'S');
+    }
+
+    /**
+     * The font of a page that must look like its print view, as app.css picks
+     * it: IBM Plex Sans Arabic in Arabic, Inter otherwise. Semibold is a family
+     * of its own (mPDF knows only regular and bold). Needs printFonts().
+     */
+    public static function printFont(bool $semibold = false): string
+    {
+        return (self::rtl() ? 'plexarabic' : 'inter').($semibold ? 'semibold' : '');
+    }
+
+    /**
+     * mPDF options that load those fonts (resources/fonts); Arabic letters on
+     * an English or French page get the Arabic font.
+     *
+     * @return array<string, mixed>
+     */
+    public static function printFonts(): array
+    {
+        $arabic = ['useOTL' => 0xFF, 'useKashida' => 0];
+
+        return [
+            'fontDir' => [...(new ConfigVariables)->getDefaults()['fontDir'], resource_path('fonts')],
+            'fontdata' => (new FontVariables)->getDefaults()['fontdata'] + [
+                'inter' => ['R' => 'Inter-Regular.ttf', 'B' => 'Inter-Bold.ttf'],
+                'intersemibold' => ['R' => 'Inter-SemiBold.ttf', 'B' => 'Inter-SemiBold.ttf'],
+                'plexarabic' => ['R' => 'IBMPlexSansArabic-Regular.ttf', 'B' => 'IBMPlexSansArabic-Bold.ttf'] + $arabic,
+                'plexarabicsemibold' => ['R' => 'IBMPlexSansArabic-SemiBold.ttf', 'B' => 'IBMPlexSansArabic-SemiBold.ttf'] + $arabic,
+            ],
+            'default_font' => self::printFont(),
+            'autoScriptToLang' => ! self::rtl(),
+            'autoLangToFont' => ! self::rtl(),
+            'languageToFont' => new class extends LanguageToFont
+            {
+                public function getLanguageOptions($llcc, $adobeCJK)
+                {
+                    return str_starts_with((string) $llcc, 'ar') || str_contains((string) $llcc, 'Arab')
+                        ? [false, 'plexarabic']
+                        : parent::getLanguageOptions($llcc, $adobeCJK);
+                }
+            },
+        ];
     }
 
     public static function rtl(): bool

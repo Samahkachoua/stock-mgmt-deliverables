@@ -50,7 +50,6 @@ return [
     'filters' => [
         'branch' => 'Agence',
         'all_branches' => 'Toutes les agences',
-        'drafts_first' => 'Tous les statuts, brouillons d’abord',
         'search_placeholder' => 'Rechercher une référence, un client ou une agence…',
     ],
 

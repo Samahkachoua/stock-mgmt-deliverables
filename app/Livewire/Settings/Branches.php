@@ -137,6 +137,11 @@ class Branches extends MasterDataPage
             ->with('warehouses', Warehouse::where('active', true)->orderBy('name')->pluck('name', 'id')->all());
     }
 
+    protected function statuses(): array
+    {
+        return $this->activeStatuses();
+    }
+
     protected function viewName(): string
     {
         return 'livewire.settings.branches';

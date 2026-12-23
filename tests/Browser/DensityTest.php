@@ -73,7 +73,7 @@ class DensityTest extends DuskTestCase
             self::$seeded = true;
         }
 
-        User::whereKey(self::$userId)->update(['preferred_lang' => 'en', 'preferred_theme' => 'light']);
+        User::whereKey(self::$userId)->update(['preferred_lang' => 'en', 'preferred_theme' => 'light', 'full_name' => 'Nour Haddad']); // a fixed name: a long one wraps the rows
     }
 
     private function screen(Browser $browser, int $width, int $height, bool $touch = false): Browser
@@ -200,9 +200,9 @@ class DensityTest extends DuskTestCase
 
                 $sizes = $browser->script(<<<'JS'
                     const h = (selector) => Math.round(document.querySelector(selector).getBoundingClientRect().height);
-                    return [h('#field-customer'), h('[data-line] input[role=combobox]'), h('[data-form-footer] button[type=submit]'), h('#warehouse-selector')];
+                    return [h('#field-customer'), h('[data-line] input[role=combobox]'), h('[data-form-footer] button[type=submit]')];
                 JS)[0];
-                $this->assertSame([$height, $height, $height, $height], $sizes, $touch ? 'touch' : 'mouse');
+                $this->assertSame([$height, $height, $height], $sizes, $touch ? 'touch' : 'mouse');
 
                 $browser->visit('/delivery-note')->waitFor('main', 10)->pause(350)->waitUntilMissing('tr[aria-hidden="true"]', 10);
                 $row = $browser->script("return Math.round(document.querySelector('table[data-list] tbody tr').getBoundingClientRect().height)")[0];

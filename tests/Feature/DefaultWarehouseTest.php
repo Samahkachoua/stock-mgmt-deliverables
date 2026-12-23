@@ -4,6 +4,7 @@ use App\Livewire\Home;
 use App\Livewire\Settings\Users;
 use App\Livewire\Transactions\TransactionForm;
 use App\Livewire\Transactions\TransactionList;
+use App\Livewire\Trips\TripList;
 use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -97,11 +98,34 @@ it('refuses a warehouse the user does not work in, and hides the field with only
         ->assertDontSee('id="field-warehouse"', false);
 });
 
-it('lists the default warehouse first, and all the user\'s warehouses on request', function () {
+it('starts receipts, delivery notes and trips on all the user\'s warehouses', function () {
     $here = $this->stock->post('IN', [$this->stock->line('BEANS', 1)]);
     $there = $this->stock->post('IN', [$this->stock->line('BEANS', 1)], warehouse: $this->tripoli);
 
-    $list = Livewire::actingAs($this->stock->user)->test(TransactionList::class, ['type' => 'IN'])
+    Livewire::actingAs($this->stock->user)->test(TransactionList::class, ['type' => 'IN'])
+        ->call('loadRows')
+        ->assertSet('warehouse', 'all')
+        ->assertSee($here->doc_no)->assertSee($there->doc_no)
+        // One warehouse on request; "Clear filters" goes back to all.
+        ->set('warehouse', $this->tripoli->id)
+        ->assertSee($there->doc_no)->assertDontSee($here->doc_no)
+        ->call('resetFilters')
+        ->assertSet('warehouse', 'all');
+
+    Livewire::actingAs($this->stock->user)->test(TransactionList::class, ['type' => 'OUT'])->assertSet('warehouse', 'all');
+
+    Livewire::actingAs($this->stock->user)->test(TripList::class)
+        ->assertSet('warehouse', '')
+        ->set('warehouse', $this->tripoli->id)
+        ->call('resetFilters')
+        ->assertSet('warehouse', '');
+});
+
+it('lists the default warehouse first on the other types, and all the user\'s warehouses on request', function () {
+    $here = $this->stock->post('OPENING_BALANCE', [$this->stock->line('BEANS', 1)]);
+    $there = $this->stock->post('OPENING_BALANCE', [$this->stock->line('BEANS', 1)], warehouse: $this->tripoli);
+
+    $list = Livewire::actingAs($this->stock->user)->test(TransactionList::class, ['type' => 'OPENING_BALANCE'])
         ->call('loadRows')
         ->assertSet('warehouse', $this->stock->warehouse->id)
         ->assertSee($here->doc_no)->assertDontSee($there->doc_no);

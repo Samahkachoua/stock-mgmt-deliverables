@@ -27,7 +27,7 @@ final class DeliveryNotePdf
         // Same page as the print view (layouts.print): A4, 12mm margins, no page numbers.
         $margins = ['margin_top' => 12, 'margin_bottom' => 12, 'margin_left' => 12, 'margin_right' => 12];
 
-        return PdfMaker::render(self::html($transactionId, $statuses), self::title($transactionId), $margins, pageNumbers: false);
+        return PdfMaker::render(self::html($transactionId, $statuses), self::title($transactionId), $margins + PdfMaker::printFonts(), pageNumbers: false);
     }
 
     /**

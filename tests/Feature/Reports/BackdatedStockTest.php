@@ -128,10 +128,11 @@ it('equals the stock on hand exactly when the date is today', function () {
     expect(backdatedQuantities($d->admin))->toBe($balances)
         ->and(backdatedQuantities($d->admin, ['to' => backdatedDay(0)]))->toBe($balances);
 
-    // Per item, the same as the Stock page.
+    // Per item, the same as the Stock page (leaving out its rows of stock only on its way in).
     $stockPage = new StockOnHandReport;
     $filters = $stockPage->normalize(['warehouse' => 'all'], $d->admin);
     $onHand = collect((fn () => $this->query($filters, $d->admin))->call($stockPage)->get())
+        ->filter(fn (object $row) => (float) $row->qty > 0)
         ->mapWithKeys(fn (object $row) => ["$row->warehouse_id|$row->customer_id|$row->product_id" => (float) $row->qty])->sortKeys()->all();
     $perItem = collect(backdatedRaw($d->admin))
         ->groupBy(fn (object $row) => "$row->warehouse_id|$row->customer_id|$row->product_id")

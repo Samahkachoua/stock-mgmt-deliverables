@@ -38,74 +38,78 @@
     </x-page-header>
 
     {{-- A customer user sees only their own customer: no customer filter. --}}
-    <x-filters-bar
-        :customers="$customerUser ? null : $customers"
-        :branches="$branches"
-        :statuses="$statuses"
-        :all-statuses="$draftsFirst ? __('drafts.filters.drafts_first') : null"
-        dates
-        :date-error="$dateError"
-        :search-placeholder="__('drafts.filters.search_placeholder')"
-        :columns="$columns"
-        :list="$kind->slug()"
-        exportable
-    />
+    <x-list-card>
+        @if ($tabs !== null)
+            <x-status-tabs :tabs="$tabs" :current="$status" />
+        @endif
 
-    <x-data-table
-        :columns="$columns"
-        :paginator="$rows"
-        :loading="! $rowsLoaded"
-        :footer="$total === null ? null : ['label' => trans_choice('transactions.list.footer_total', $rows->total(), ['count' => Format::qty($rows->total())]), 'cells' => ['total' => $total]]"
-        :empty-title="$dateError ? __('feedback.date_order') : ($filtered ? __('transactions.list.no_matches_title') : $kind->label('empty_title'))"
-        :empty-body="$dateError ? __('feedback.date_order_hint') : ($filtered ? __('transactions.list.no_matches_body') : $kind->label('empty_body'))"
-    >
-        <x-slot:empty-action>
-            @if ($filtered)
-                <x-empty-action action="resetFilters" icon="filter_alt_off" :label="__('transactions.filters.reset')" />
-            @elseif (Gate::allows($kind->createPermission()))
-                <x-empty-action :href="$kind->route('create')" icon="add" :label="$kind->label('new')" primary />
-            @endif
-        </x-slot:empty-action>
+        <x-filters-bar
+            :customers="$customerUser ? null : $customers"
+            :branches="$branches"
+            dates
+            :date-error="$dateError"
+            :search-placeholder="__('drafts.filters.search_placeholder')"
+            :columns="$columns"
+            :list="$kind->slug()"
+            exportable
+        />
 
-        @foreach ($rows as $row)
-            <x-data-table.row wire:key="row-{{ $row['reference'] }}" :href="$kind->route('show', $row['reference'])" :label="__('transactions.list.open_document', ['reference' => $row['reference']])">
-                <x-data-table.cell col="reference" class="whitespace-nowrap"><span dir="ltr" class="tabular font-semibold text-fg">{{ $row['reference'] }}</span></x-data-table.cell>
-                <x-data-table.cell col="date" class="whitespace-nowrap text-fg">{{ Format::date($row['date']) }}</x-data-table.cell>
-                @if ($kind->hasDelivery())
-                    <x-data-table.cell col="delivery_date" class="whitespace-nowrap text-fg">
-                        @if ($row['delivery_date'])
-                            {{ Format::date($row['delivery_date']) }}
-                        @else
-                            <span aria-hidden="true">&mdash;</span>
-                        @endif
-                    </x-data-table.cell>
+        <x-data-table
+            :columns="$columns"
+            :paginator="$rows"
+            :loading="! $rowsLoaded"
+            :footer="$total === null ? null : ['label' => trans_choice('transactions.list.footer_total', $rows->total(), ['count' => Format::qty($rows->total())]), 'cells' => ['total' => $total]]"
+            :empty-title="$dateError ? __('feedback.date_order') : ($filtered ? __('transactions.list.no_matches_title') : $kind->label('empty_title'))"
+            :empty-body="$dateError ? __('feedback.date_order_hint') : ($filtered ? __('transactions.list.no_matches_body') : $kind->label('empty_body'))"
+        >
+            <x-slot:empty-action>
+                @if ($filtered)
+                    <x-empty-action action="resetFilters" icon="filter_alt_off" :label="__('transactions.filters.reset')" />
+                @elseif (Gate::allows($kind->createPermission()))
+                    <x-empty-action :href="$kind->route('create')" icon="add" :label="$kind->label('new')" primary />
                 @endif
-                @if ($kind->hasBranch())
-                    <x-data-table.cell col="branch" class="text-fg"><bdi>{{ $row['branch'] }}</bdi></x-data-table.cell>
-                @endif
-                <x-data-table.cell col="warehouse" class="text-fg"><bdi>{{ $row['warehouse'] }}</bdi></x-data-table.cell>
-                <x-data-table.cell col="items" align="end" class="whitespace-nowrap text-fg tabular">{{ trans_choice('transactions.summary.items', $row['items'], ['count' => Format::qty($row['items'])]) }}</x-data-table.cell>
-                @if ($kind->hasListTotal())
-                    <x-data-table.cell col="total" align="end" class="whitespace-nowrap text-fg tabular">
-                        @if ($row['total'])
-                            {{ $row['total'] }}
-                        @else
-                            <span aria-hidden="true">&mdash;</span>
-                        @endif
-                    </x-data-table.cell>
-                @endif
-                @if ($kind->hasDelivery())
-                    <x-data-table.cell col="priority">
-                        @if ($row['priority'])
-                            <x-draft-priority-badge :code="$row['priority']" />
-                        @else
-                            <span aria-hidden="true">&mdash;</span>
-                        @endif
-                    </x-data-table.cell>
-                @endif
-                <x-data-table.cell col="status"><x-draft-status-badge :code="$row['status']" /></x-data-table.cell>
-                <x-data-table.cell col="created_by" class="whitespace-nowrap text-fg"><bdi>{{ $row['created_by'] }}</bdi></x-data-table.cell>
-            </x-data-table.row>
-        @endforeach
-    </x-data-table>
+            </x-slot:empty-action>
+
+            @foreach ($rows as $row)
+                <x-data-table.row wire:key="row-{{ $row['reference'] }}" :href="$kind->route('show', $row['reference'])" :label="__('transactions.list.open_document', ['reference' => $row['reference']])">
+                    <x-data-table.cell col="reference" class="whitespace-nowrap"><span dir="ltr" class="tabular font-semibold text-fg">{{ $row['reference'] }}</span></x-data-table.cell>
+                    <x-data-table.cell col="date" class="whitespace-nowrap text-fg">{{ Format::date($row['date']) }}</x-data-table.cell>
+                    @if ($kind->hasDelivery())
+                        <x-data-table.cell col="delivery_date" class="whitespace-nowrap text-fg">
+                            @if ($row['delivery_date'])
+                                {{ Format::date($row['delivery_date']) }}
+                            @else
+                                <span aria-hidden="true">&mdash;</span>
+                            @endif
+                        </x-data-table.cell>
+                    @endif
+                    @if ($kind->hasBranch())
+                        <x-data-table.cell col="branch" class="text-fg"><bdi>{{ $row['branch'] }}</bdi></x-data-table.cell>
+                    @endif
+                    <x-data-table.cell col="warehouse" class="text-fg"><bdi>{{ $row['warehouse'] }}</bdi></x-data-table.cell>
+                    <x-data-table.cell col="items" align="end" class="whitespace-nowrap text-fg tabular">{{ trans_choice('transactions.summary.items', $row['items'], ['count' => Format::qty($row['items'])]) }}</x-data-table.cell>
+                    @if ($kind->hasListTotal())
+                        <x-data-table.cell col="total" align="end" class="whitespace-nowrap text-fg tabular">
+                            @if ($row['total'])
+                                {{ $row['total'] }}
+                            @else
+                                <span aria-hidden="true">&mdash;</span>
+                            @endif
+                        </x-data-table.cell>
+                    @endif
+                    @if ($kind->hasDelivery())
+                        <x-data-table.cell col="priority">
+                            @if ($row['priority'])
+                                <x-draft-priority-badge :code="$row['priority']" />
+                            @else
+                                <span aria-hidden="true">&mdash;</span>
+                            @endif
+                        </x-data-table.cell>
+                    @endif
+                    <x-data-table.cell col="status"><x-draft-status-badge :code="$row['status']" /></x-data-table.cell>
+                    <x-data-table.cell col="created_by" class="whitespace-nowrap text-fg"><bdi>{{ $row['created_by'] }}</bdi></x-data-table.cell>
+                </x-data-table.row>
+            @endforeach
+        </x-data-table>
+    </x-list-card>
 </div>
