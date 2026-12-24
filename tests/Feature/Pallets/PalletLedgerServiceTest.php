@@ -364,6 +364,25 @@ describe('what a movement needs', function () {
             ->and($ids('TRANSFER_IN', $day->addDay()))->toBe([]);
     });
 
+    it('says which movement already counts an operation of the day', function () {
+        trackerOpen($this, 20);
+        $note = trackerDocument($this, 'OUT', 'POSTED');
+        DB::table('stock_transaction')->where('id', $note)->update(['document_date' => ($this->day)(3)->toDateString()]);
+        $movement = $this->service->record(trackerInput($this, 'DELIVERY', $note, 2, ($this->day)(4)), $this->user);
+        $delivery = PalletMovementTypes::get('DELIVERY');
+        $args = fn (string $status, string $search = '', ?string $except = null) => [$delivery, $this->customer->id, $this->warehouse->id, $status, $search, $except, ($this->day)(3)];
+
+        expect(PalletDocuments::candidates(...$args('FROZEN')))->toBe([])
+            ->and(PalletDocuments::linked(...$args('FROZEN')))->toBe([[
+                'id' => $note, 'reference' => DB::table('stock_transaction')->where('id', $note)->value('doc_no'), 'date' => ($this->day)(3)->toDateString(),
+                'movement_id' => $movement->id, 'movement_date' => ($this->day)(4)->toDateString(),
+            ]])
+            // Another storage status may still link it; editing that movement offers it again.
+            ->and(PalletDocuments::linked(...$args('CHILLED')))->toBe([])
+            ->and(PalletDocuments::candidates(...$args('CHILLED')))->toHaveCount(1)
+            ->and(PalletDocuments::linked(...$args('FROZEN', '', $movement->id)))->toBe([]);
+    });
+
     it('saves a form submitted twice once', function () {
         trackerOpen($this);
         $receipt = trackerDocument($this, 'IN', 'POSTED');

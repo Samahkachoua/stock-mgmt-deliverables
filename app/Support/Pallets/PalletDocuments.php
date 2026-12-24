@@ -9,6 +9,7 @@ use App\Support\CompanyTime;
 use App\Support\Ids;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,25 +39,45 @@ final class PalletDocuments
             return [];
         }
 
-        $search = trim($search);
-
-        return self::query($type, $customerId, $warehouseId)
-            ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
-                ->where('stock_transaction.doc_no', 'ilike', '%'.addcslashes($search, '%_\\').'%')
-                ->orWhere('stock_transaction.old_doc_no', 'ilike', '%'.addcslashes($search, '%_\\').'%')))
-            ->when($search === '' && $date !== null, fn (Builder $query) => self::onDay($query, $date))
-            ->whereNotExists(fn ($taken) => $taken->from('pallet_movement_operation as po')
-                ->whereColumn('po.transaction_id', 'stock_transaction.id')
-                ->where('po.movement_type', $type->code)
-                ->where('po.warehouse_id', $warehouseId)
-                ->where('po.storage_status', $storageStatus)
-                ->where('po.active', true)
-                ->when($exceptMovementId !== null, fn ($query) => $query->where('po.movement_id', '<>', $exceptMovementId)))
+        return self::matching($type, $customerId, $warehouseId, $search, $date)
+            ->whereNotExists(fn ($taken) => self::takenLinks($taken, $type, $warehouseId, $storageStatus, $exceptMovementId))
             ->orderByDesc('stock_transaction.document_date')
             ->orderByDesc('stock_transaction.id')
             ->limit(self::LIMIT)
             ->get()
             ->map(fn (StockTransaction $row) => self::row($type, $row))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The operations candidates() leaves out because another movement of this
+     * type, warehouse and storage status already counts them (same search or
+     * day), with that movement, so the form can say where they went.
+     *
+     * @return list<array{id: string, reference: string, date: string, movement_id: string, movement_date: string}>
+     */
+    public static function linked(PalletMovementType $type, string $customerId, string $warehouseId, string $storageStatus, string $search = '', ?string $exceptMovementId = null, ?CarbonImmutable $date = null): array
+    {
+        if (! $type->linksDocument() || ! Ids::valid($customerId) || ! Ids::valid($warehouseId)) {
+            return [];
+        }
+
+        return self::matching($type, $customerId, $warehouseId, $search, $date)
+            ->join('pallet_movement_operation as po', fn ($join) => self::takenLinks($join->on('po.transaction_id', '=', 'stock_transaction.id'), $type, $warehouseId, $storageStatus, $exceptMovementId))
+            ->join('pallet_movement as pm', 'pm.id', '=', 'po.movement_id')
+            ->addSelect(['po.movement_id', 'pm.movement_date'])
+            ->orderByDesc('stock_transaction.document_date')
+            ->orderByDesc('stock_transaction.id')
+            ->limit(self::LIMIT)
+            ->get()
+            ->map(fn (StockTransaction $row) => [
+                'id' => (string) $row->id,
+                'reference' => (string) $row->doc_no,
+                'date' => substr((string) $row->getRawOriginal('document_date'), 0, 10),
+                'movement_id' => (string) $row->getAttribute('movement_id'),
+                'movement_date' => substr((string) $row->getAttribute('movement_date'), 0, 10),
+            ])
             ->values()
             ->all();
     }
@@ -94,6 +115,53 @@ final class PalletDocuments
                 ->select('movement_id'))
             ->when($exceptMovementId !== null, fn (Builder $query) => $query->where('id', '<>', $exceptMovementId))
             ->first();
+    }
+
+    /**
+     * Of the movement's kind, customer and warehouse side, matching the search
+     * (any day) or, without one, of $date.
+     *
+     * @return Builder<StockTransaction>
+     */
+    private static function matching(PalletMovementType $type, string $customerId, string $warehouseId, string $search, ?CarbonImmutable $date): Builder
+    {
+        $search = trim($search);
+
+        return self::query($type, $customerId, $warehouseId)
+            ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
+                ->where('stock_transaction.doc_no', 'ilike', '%'.addcslashes($search, '%_\\').'%')
+                ->orWhere('stock_transaction.old_doc_no', 'ilike', '%'.addcslashes($search, '%_\\').'%')))
+            ->when($search === '' && $date !== null, fn (Builder $query) => self::onDay($query, $date));
+    }
+
+    /**
+     * Narrows pallet_movement_operation "po" (a subquery or a join) to the
+     * live links of this type, warehouse and storage status.
+     *
+     * @template T of \Illuminate\Database\Query\Builder
+     *
+     * @param  T  $links
+     * @return T
+     */
+    private static function takenLinks($links, PalletMovementType $type, string $warehouseId, string $storageStatus, ?string $exceptMovementId)
+    {
+        if ($links instanceof JoinClause) {
+            $links->where('po.movement_type', '=', $type->code);
+        } else {
+            $links->from('pallet_movement_operation as po')
+                ->whereColumn('po.transaction_id', 'stock_transaction.id')
+                ->where('po.movement_type', $type->code);
+        }
+
+        $links->where('po.warehouse_id', '=', $warehouseId)
+            ->where('po.storage_status', '=', $storageStatus)
+            ->where('po.active', '=', true);
+
+        if ($exceptMovementId !== null) {
+            $links->where('po.movement_id', '<>', $exceptMovementId);
+        }
+
+        return $links;
     }
 
     /**

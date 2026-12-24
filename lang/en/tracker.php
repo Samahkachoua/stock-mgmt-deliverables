@@ -92,6 +92,8 @@ return [
         'documents_of_day' => 'Showing the operations of :date. To find one from another day, search by its number.',
         'no_documents_day_title' => 'No operations on :date',
         'no_documents_day_body' => 'Check the date, or search by number to find an operation of another day. Receipts must be completed and delivery notes or transfers dispatched; operations already in the tracker for this storage status are not listed.',
+        'already_linked' => 'Already in the tracker for :storage',
+        'in_movement_of' => 'In the movement of :date',
         'from' => 'From :warehouse',
         'to' => 'To :warehouse',
         'other_date' => ':reference is dated :date. Check the date of this movement.',

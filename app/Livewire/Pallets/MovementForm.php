@@ -322,6 +322,7 @@ class MovementForm extends Component
             'types' => array_map(fn (PalletMovementType $option) => PalletMovements::typeLabel($option->code), PalletMovementTypes::linking($this->direction)),
             'today' => CompanyTime::today()->toDateString(),
             'documents' => $documents,
+            'linked' => $this->linked(),
             'documentWarnings' => $this->documentWarnings($picked, $date),
             'pickedCount' => count($picked),
             'live' => $check['errors'],
@@ -388,6 +389,22 @@ class MovementForm extends Component
         $listed = array_column($rows, 'id');
 
         return [...array_values(array_filter($picked, fn (array $row) => ! in_array($row['id'], $listed, true))), ...$rows];
+    }
+
+    /**
+     * The operations of the day (or search) another movement already counts.
+     *
+     * @return list<array{id: string, reference: string, date: string, movement_id: string, movement_date: string}>
+     */
+    private function linked(): array
+    {
+        $type = $this->currentType();
+
+        if ($type === null || $this->scope() === null) {
+            return [];
+        }
+
+        return PalletDocuments::linked($type, $this->customerId, $this->warehouseId, $this->storageStatus, $this->documentSearch, $this->exceptId(), $this->day());
     }
 
     /**

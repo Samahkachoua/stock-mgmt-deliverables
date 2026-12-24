@@ -148,6 +148,23 @@
                     </ul>
                 @endif
 
+                {{-- Why an operation of the day is missing: another movement already counts it. --}}
+                @if ($linked !== [] && $customerId !== '' && $storageStatus !== '')
+                    <div class="border-t border-default px-card py-3" data-linked>
+                        <p class="text-small font-semibold text-muted">{{ __('tracker.form.already_linked', ['storage' => $storages[$storageStatus] ?? $storageStatus]) }}</p>
+                        <ul class="mt-1 flex flex-col gap-1">
+                            @foreach ($linked as $row)
+                                <li wire:key="linked-{{ $row['id'] }}-{{ $row['movement_id'] }}" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-muted">
+                                    <span dir="ltr" class="tabular font-semibold">{{ $row['reference'] }}</span>
+                                    <a href="{{ PalletMovements::route('show', $row['movement_id']) }}" wire:navigate class="font-semibold text-brand underline-offset-2 hover:underline">
+                                        {{ __('tracker.form.in_movement_of', ['date' => Format::date(CarbonImmutable::parse($row['movement_date']))]) }}
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 @if ($error('transactionIds'))
                     <p class="px-card py-2 text-body text-danger" role="alert">{{ $error('transactionIds') }}</p>
                 @endif

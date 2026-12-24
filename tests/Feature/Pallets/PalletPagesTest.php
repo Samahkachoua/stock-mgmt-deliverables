@@ -141,6 +141,24 @@ describe('form', function () {
             ->assertSee('DN-ACME-2026-000902')->assertDontSee('DN-ACME-2026-000901')->assertDontSee('REC-ACME-2026-000902');
     });
 
+    it('lists the chosen day\'s operations and says which movement has the others', function () {
+        pageOpening($this, 10);
+        $counted = pageDocument($this, 'OUT', 'POSTED', 'DN-ACME-2026-000911');
+        pageDocument($this, 'OUT', 'DISPATCHED', 'DN-ACME-2026-000912');
+        $movement = pageMovement($this, 'DELIVERY', $counted, 2);
+
+        movementForm($this, 'OUT')
+            ->assertSeeHtml('data-documents-day')
+            ->assertSeeHtml('data-linked')
+            ->assertSee(__('tracker.form.in_movement_of', ['date' => Format::date($movement->movement_date)]))
+            ->assertSee(PalletMovements::route('show', $movement->id))
+            ->set('date', CompanyTime::today()->subDay()->toDateString())
+            ->assertDontSee('DN-ACME-2026-000912')->assertDontSeeHtml('data-linked')
+            ->assertSee(__('tracker.form.no_documents_day_title', ['date' => Format::date(CompanyTime::today()->subDay())]))
+            ->set('documentSearch', '912')
+            ->assertSee('DN-ACME-2026-000912');
+    });
+
     it('warns about another date and an unmatched transfer without blocking', function () {
         $riyadh = Warehouse::factory()->create(['name' => 'Riyadh']);
         pageOpening($this, 10);
@@ -198,7 +216,9 @@ describe('form', function () {
             ->assertHasNoErrors()->assertNoRedirect()->assertDispatched('movement-added')
             ->assertSet('customerId', $this->scope->customerId)->assertSet('storageStatus', 'FROZEN')
             ->assertSet('transactionIds', [])->assertSet('pallets', '')->assertSet('unsaved', false)
-            ->assertDontSee('REC-ACME-2026-000901');
+            // No longer offered; shown as already in the tracker instead.
+            ->assertViewHas('documents', fn (array $rows) => ! in_array($first, array_column($rows, 'id'), true))
+            ->assertViewHas('linked', fn (array $rows) => array_column($rows, 'id') === [$first]);
 
         $form->set('transactionIds', [$second])->set('pallets', '3')->call('save')->assertHasNoErrors();
         expect(PalletLedger::balanceOn($this->scope, CompanyTime::today()))->toBe(15);
