@@ -91,6 +91,9 @@
                             {{ __('tracker.fields.document') }} <span class="text-danger" aria-hidden="true">*</span>
                         </h2>
                         <p class="text-small text-muted">{{ __('tracker.form.document_hint') }}</p>
+                        @if ($date !== '' && trim($documentSearch) === '')
+                            <p class="text-small text-muted" data-documents-day>{{ __('tracker.form.documents_of_day', ['date' => Format::date(CarbonImmutable::parse($date))]) }}</p>
+                        @endif
                         @if ($pickedCount > 1)
                             <p class="mt-1 text-small font-semibold text-fg" data-picked-count>{{ __('tracker.form.picked', ['count' => $pickedCount]) }}</p>
                         @endif
@@ -116,8 +119,13 @@
                     <p class="px-card pb-card text-body text-muted">{{ __('tracker.form.choose_first') }}</p>
                 @elseif ($documents === [])
                     <div class="px-card pb-card">
-                        <p class="text-body font-semibold text-fg">{{ __('tracker.form.no_documents_title') }}</p>
-                        <p class="text-body text-muted">{{ __('tracker.form.no_documents_body') }}</p>
+                        @if ($date !== '' && trim($documentSearch) === '')
+                            <p class="text-body font-semibold text-fg">{{ __('tracker.form.no_documents_day_title', ['date' => Format::date(CarbonImmutable::parse($date))]) }}</p>
+                            <p class="text-body text-muted">{{ __('tracker.form.no_documents_day_body') }}</p>
+                        @else
+                            <p class="text-body font-semibold text-fg">{{ __('tracker.form.no_documents_title') }}</p>
+                            <p class="text-body text-muted">{{ __('tracker.form.no_documents_body') }}</p>
+                        @endif
                     </div>
                 @else
                     <ul class="flex max-h-72 flex-col divide-y divide-default overflow-y-auto border-t border-default" data-documents>

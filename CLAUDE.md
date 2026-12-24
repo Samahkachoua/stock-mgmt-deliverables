@@ -326,7 +326,9 @@ touches `stock_movement` / `stock_balance`.
   Movements list (`/daily-tracker`; it has a Customer column, since an Opening
   has no operation number), New / Edit movement (header, operation picked from a
   list, quantities, live "Pallets that day" panel, "Save and add another"), the
-  movement's page (Edit, Delete with a reason), Pallet adjustment
+  movement's page (Edit, Delete with a reason; the operation list shows the chosen
+  date's operations — dated, delivered or received that day — and a search by number
+  finds any day), Pallet adjustment
   (`/daily-tracker/adjustment`: In system | Counted | Difference, asks before saving),
   Opening pallets (`/daily-tracker/opening`, with Set opening at `/new`, asks before
   saving) and Month close (`/daily-tracker/month-close`, `PalletMonths`; Close on the

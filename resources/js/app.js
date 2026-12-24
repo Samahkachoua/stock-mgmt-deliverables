@@ -1,5 +1,6 @@
 import './bootstrap';
 import './tooltips';
+import './keep-typing';
 
 /*
  * A Livewire request that fails becomes a toast (x-toasts) instead of

@@ -341,6 +341,29 @@ describe('what a movement needs', function () {
             ->and(PalletDocuments::candidates(PalletMovementTypes::get('DELIVERY'), $this->customer->id, $this->warehouse->id, 'CHILLED'))->toHaveCount(1);
     });
 
+    it('lists the operations of the chosen day, and finds another day\'s by number', function () {
+        $day = CompanyTime::today()->subDays(3);
+        $today = trackerDocument($this, 'IN', 'POSTED');
+        $then = trackerDocument($this, 'IN', 'POSTED');
+        DB::table('stock_transaction')->where('id', $then)->update(['document_date' => $day->toDateString()]);
+        // A transfer sent earlier and received on $day, late in the evening company time.
+        $transfer = trackerDocument($this, 'TRANSFER', 'RECEIVED', Warehouse::factory()->create(['name' => 'Riyadh']), $this->warehouse);
+        DB::table('stock_transaction')->where('id', $transfer)->update([
+            'document_date' => $day->subDays(2)->toDateString(),
+            'received_at' => $day->setTimezone(CompanyTime::zone())->setTime(23, 30)->utc(),
+        ]);
+        $ids = fn (string $type, ?CarbonImmutable $on, string $search = '') => array_column(
+            PalletDocuments::candidates(PalletMovementTypes::get($type), $this->customer->id, $this->warehouse->id, 'FROZEN', $search, null, $on), 'id');
+        $number = DB::table('stock_transaction')->where('id', $today)->value('doc_no');
+
+        expect($ids('RECEIPT', $day))->toBe([$then])
+            ->and($ids('RECEIPT', CompanyTime::today()))->toBe([$today])
+            ->and($ids('RECEIPT', null))->toHaveCount(2)
+            ->and($ids('RECEIPT', $day, $number))->toBe([$today])
+            ->and($ids('TRANSFER_IN', $day))->toBe([$transfer])
+            ->and($ids('TRANSFER_IN', $day->addDay()))->toBe([]);
+    });
+
     it('saves a form submitted twice once', function () {
         trackerOpen($this);
         $receipt = trackerDocument($this, 'IN', 'POSTED');

@@ -384,7 +384,7 @@ class MovementForm extends Component
             return [];
         }
 
-        $rows = PalletDocuments::candidates($type, $this->customerId, $this->warehouseId, $this->storageStatus, $this->documentSearch, $this->exceptId());
+        $rows = PalletDocuments::candidates($type, $this->customerId, $this->warehouseId, $this->storageStatus, $this->documentSearch, $this->exceptId(), $this->day());
         $listed = array_column($rows, 'id');
 
         return [...array_values(array_filter($picked, fn (array $row) => ! in_array($row['id'], $listed, true))), ...$rows];

@@ -5,7 +5,9 @@ namespace App\Support\Pallets;
 use App\Models\PalletMovement;
 use App\Models\PalletMovementType;
 use App\Models\StockTransaction;
+use App\Support\CompanyTime;
 use App\Support\Ids;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -23,11 +25,14 @@ final class PalletDocuments
     public const LIMIT = 50;
 
     /**
-     * For the form's picker, newest first; $search matches the number (or the old number).
+     * For the form's picker, newest first. Without a search, only those of
+     * $date (when given): dated that day, delivered that day (a Delivery note)
+     * or received that day (a Transfer). $search matches the number (or the
+     * old number) on any day, for an operation entered late.
      *
      * @return list<DocumentRow>
      */
-    public static function candidates(PalletMovementType $type, string $customerId, string $warehouseId, string $storageStatus, string $search = '', ?string $exceptMovementId = null): array
+    public static function candidates(PalletMovementType $type, string $customerId, string $warehouseId, string $storageStatus, string $search = '', ?string $exceptMovementId = null, ?CarbonImmutable $date = null): array
     {
         if (! $type->linksDocument() || ! Ids::valid($customerId) || ! Ids::valid($warehouseId)) {
             return [];
@@ -39,6 +44,7 @@ final class PalletDocuments
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
                 ->where('stock_transaction.doc_no', 'ilike', '%'.addcslashes($search, '%_\\').'%')
                 ->orWhere('stock_transaction.old_doc_no', 'ilike', '%'.addcslashes($search, '%_\\').'%')))
+            ->when($search === '' && $date !== null, fn (Builder $query) => self::onDay($query, $date))
             ->whereNotExists(fn ($taken) => $taken->from('pallet_movement_operation as po')
                 ->whereColumn('po.transaction_id', 'stock_transaction.id')
                 ->where('po.movement_type', $type->code)
@@ -88,6 +94,23 @@ final class PalletDocuments
                 ->select('movement_id'))
             ->when($exceptMovementId !== null, fn (Builder $query) => $query->where('id', '<>', $exceptMovementId))
             ->first();
+    }
+
+    /**
+     * Operations of one day: their own date, or the day (company time zone)
+     * they were delivered or received.
+     *
+     * @param  Builder<StockTransaction>  $query
+     */
+    private static function onDay(Builder $query, CarbonImmutable $date): void
+    {
+        $day = $date->toDateString();
+        $zone = CompanyTime::zone();
+
+        $query->where(fn (Builder $on) => $on
+            ->whereDate('stock_transaction.document_date', $day)
+            ->orWhereRaw('(stock_transaction.delivered_at AT TIME ZONE ?)::date = ?', [$zone, $day])
+            ->orWhereRaw('(stock_transaction.received_at AT TIME ZONE ?)::date = ?', [$zone, $day]));
     }
 
     /**
