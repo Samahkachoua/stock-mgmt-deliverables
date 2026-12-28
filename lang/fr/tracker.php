@@ -38,6 +38,7 @@ return [
     'new' => 'Nouveau mouvement',
     'edit_title' => 'Modifier le mouvement',
     'fields' => [
+        'from_order' => 'de la commande',
         'customer' => 'Client',
         'warehouse' => 'Entrepôt',
         'storage_status' => 'Statut de stockage',

@@ -42,8 +42,10 @@ final class PalletFigures
             ->selectSub(DB::table('pallet_movement as m')
                 ->leftJoinSub(DB::table('pallet_movement_operation as po')
                     ->join('stock_transaction as pt', 'pt.id', '=', 'po.transaction_id')
+                    // A Delivery note shows as its Order's number (ORD-), the one the team knows.
+                    ->leftJoin('stock_draft as pd', fn ($join) => $join->on('pd.id', '=', 'pt.draft_id')->where('pt.transaction_type', '=', 'OUT'))
                     ->groupBy('po.movement_id')
-                    ->selectRaw("po.movement_id, string_agg(pt.doc_no, ', ' ORDER BY po.id) AS refs"), 'r', 'r.movement_id', '=', 'm.id')
+                    ->selectRaw("po.movement_id, string_agg(COALESCE(pd.doc_no, pt.doc_no), ', ' ORDER BY po.id) AS refs"), 'r', 'r.movement_id', '=', 'm.id')
                 ->where($scope->where('m.'))
                 ->whereColumn('m.movement_date', 's.day')
                 ->whereNull('m.deleted_at')

@@ -324,6 +324,26 @@ describe('list and page', function () {
             ->and($rows[0])->toContain('DN-ACME-2026-000901', 'Acme Foods', __('tracker.types.DELIVERY'));
     });
 
+    it('shows the order a delivery note came from, a link for who may open orders', function () {
+        pageOpening($this, 10);
+        $this->stock->post('IN', [$this->stock->line('BEANS', 960)]);
+        $note = $this->stock->deliver([$this->stock->line('BEANS', 12)]);
+        $order = (string) DB::table('stock_draft')->where('id', $note->draft_id)->value('doc_no');
+        $movement = pageMovement($this, 'DELIVERY', $note->id, 3);
+        $orderUrl = route('orders.show', $order);
+
+        Livewire::actingAs($this->user)->test(MovementPage::class, ['movement' => $movement->id])
+            ->assertSeeInOrder([$note->doc_no, __('tracker.fields.from_order'), $order])->assertDontSee('· '.__('tracker.fields.from_order'))
+            // On the note's own line, not a row of its own.
+            ->assertSeeHtmlInOrder(['<dd', e($note->doc_no), 'data-summary-extra', e($order), '</dd>'])
+            ->assertSee($orderUrl);
+
+        $viewer = userWithPermissions($this->stock->warehouse, ['pallet.view', 'stock.out.view']);
+        Livewire::actingAs($viewer)->test(MovementPage::class, ['movement' => $movement->id])
+            ->assertSee($order)
+            ->assertDontSee($orderUrl);
+    });
+
     it('deletes with a reason, and says why when it can\'t', function () {
         pageOpening($this, 0);
         $in = pageMovement($this, 'RECEIPT', pageDocument($this, 'IN', 'POSTED', 'REC-ACME-2026-000901'), 5, 3);

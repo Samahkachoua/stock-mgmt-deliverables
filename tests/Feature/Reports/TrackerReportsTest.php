@@ -90,6 +90,21 @@ describe('daily sheet', function () {
         $page->assertSeeHtml('REC-ACME-2026-000901</bdi></a>');
     });
 
+    it('shows a delivery note by its order number', function () {
+        ($this->open)(10);
+        $this->stock->post('IN', [$this->stock->line('BEANS', 960)]);
+        $note = $this->stock->deliver([$this->stock->line('BEANS', 12)]);
+        $order = (string) DB::table('stock_draft')->where('id', $note->draft_id)->value('doc_no');
+        ($this->move)('DELIVERY', 3, $this->month->addDays(4), ['transactionId' => $note->id]);
+        ($this->move)('RECEIPT', 2, $this->month->addDays(4));
+
+        $rows = ($this->rows)(($this->page)('daily-tracker', ($this->sheet)()));
+
+        expect($order)->toStartWith('ORD-')
+            ->and($rows[4]['movements'])->toBe($order."\nREC-ACME-2026-000901")
+            ->and($rows[4]['movements'])->not->toContain((string) $note->doc_no);
+    });
+
     it('stops at today, and shows the opening as opening, not as pallets in', function () {
         ($this->open)(25, CompanyTime::today()->startOfMonth());
         $page = ($this->page)('daily-tracker', ($this->sheet)(['month' => CompanyTime::today()->format('Y-m')]));

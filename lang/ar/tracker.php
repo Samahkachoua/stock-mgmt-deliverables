@@ -38,6 +38,7 @@ return [
     'new' => 'حركة جديدة',
     'edit_title' => 'تعديل الحركة',
     'fields' => [
+        'from_order' => 'من الطلبية',
         'customer' => 'العميل',
         'warehouse' => 'المستودع',
         'storage_status' => 'حالة التخزين',

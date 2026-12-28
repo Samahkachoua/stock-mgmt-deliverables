@@ -7,6 +7,7 @@ use App\Models\PalletMovementType;
 use App\Services\Pallets\PalletLedgerService;
 use App\Support\CompanyTime;
 use App\Support\DateRange;
+use App\Support\Drafts\DraftTypes;
 use App\Support\Format;
 use App\Support\StorageStatuses;
 use App\Support\Transactions\TransactionTypes;
@@ -145,13 +146,15 @@ final class PalletMovements
             ->leftJoin('warehouse as o', 'o.id', '=', 'm.other_warehouse_id')
             ->where('m.id', $movement->id)
             ->first(['c.name as customer', 'w.name as warehouse', 'o.name as other', 'u.full_name as created_by', 'm.created_at']);
-        $operations = DB::table('pallet_movement_operation as po')
+        // A Delivery note also names the Order it came from.
+        $linked = DB::table('pallet_movement_operation as po')
             ->join('stock_transaction as pt', 'pt.id', '=', 'po.transaction_id')
+            ->leftJoin('stock_draft as pd', fn ($join) => $join->on('pd.id', '=', 'pt.draft_id')->where('pt.transaction_type', '=', 'OUT'))
             ->where('po.movement_id', $movement->id)
             ->orderBy('po.id')
-            ->pluck('pt.doc_no')
-            ->map(fn ($reference) => (string) $reference)
-            ->all();
+            ->get(['pt.doc_no', 'pd.doc_no as order_no', 'pd.transaction_type as order_type']);
+        $operations = $linked->map(fn ($row) => (string) $row->doc_no)->all();
+        $orders = $linked->mapWithKeys(fn ($row) => [(string) $row->doc_no => $row->order_no === null ? null : ['reference' => (string) $row->order_no, 'type' => (string) $row->order_type]])->all();
         $reference = $operations === [] ? $movement->external_doc_no : implode(', ', $operations);
         $type = $movement->type();
 
@@ -159,7 +162,7 @@ final class PalletMovements
             'model' => $movement,
             'title' => self::typeLabel($type->code).' · '.($reference ?? $names->customer),
             'reference' => $reference,
-            'summary' => self::summary($movement, $names, $operations),
+            'summary' => self::summary($movement, $names, $operations, $orders),
             'notice' => $type->linksTransfer() && $operations !== []
                 ? TransferMatch::notice($movement->transactionIds(), $movement->storage_status, $type->isIn(), $movement->pallets, (string) $movement->id)
                 : null,
@@ -169,9 +172,10 @@ final class PalletMovements
 
     /**
      * @param  list<string>  $operations  numbers of its operations
+     * @param  array<string, array{reference: string, type: string}|null>  $orders  a Delivery note's Order, by the note's number
      * @return list<array<string, mixed>>
      */
-    private static function summary(PalletMovement $movement, object $names, array $operations): array
+    private static function summary(PalletMovement $movement, object $names, array $operations, array $orders = []): array
     {
         $type = $movement->type();
         $count = fn (int $value) => $value === 0 ? null : Format::qty($value);
@@ -182,9 +186,10 @@ final class PalletMovements
             ['label' => __('tracker.fields.warehouse'), 'value' => $names->warehouse],
             ['label' => __('tracker.fields.storage_status'), 'value' => StorageStatuses::name($movement->storage_status)],
             ['label' => __('tracker.fields.date'), 'value' => Format::date($movement->movement_date)],
-            // One line per operation, each a link to it.
+            // One line per operation, each a link to it; a Delivery note's Order beside it.
             ...array_map(fn (string $reference) => ['label' => __('tracker.fields.document'), 'value' => $reference, 'ltr' => true,
-                'url' => Gate::allows($operation->viewGate()) ? $operation->route('show', $reference) : null], $operations),
+                'url' => Gate::allows($operation->viewGate()) ? $operation->route('show', $reference) : null,
+                'extra' => ($orders[$reference] ?? null) === null ? null : self::orderRow($orders[$reference])], $operations),
             ['label' => __('tracker.fields.document'), 'value' => $operations === [] ? $movement->external_doc_no : null, 'ltr' => true],
             ['label' => __($type->isIn() ? 'tracker.fields.from_warehouse' : 'tracker.fields.to_warehouse'), 'value' => $names->other],
             ['label' => __('tracker.fields.pallets'), 'value' => self::signed($movement->effect()), 'ltr' => true],
@@ -201,6 +206,20 @@ final class PalletMovements
             ['label' => __('tracker.fields.created_by'), 'value' => $names->created_by],
             ['label' => __('tracker.fields.created_on'), 'value' => Format::dateTime(CarbonImmutable::parse($names->created_at)->setTimezone(CompanyTime::zone()))],
         ];
+    }
+
+    /**
+     * "from order ORD-…", a link for who may open Orders.
+     *
+     * @param  array{reference: string, type: string}  $order
+     * @return array<string, mixed>
+     */
+    private static function orderRow(array $order): array
+    {
+        $known = isset(DraftTypes::all()[$order['type']]);
+
+        return ['label' => __('tracker.fields.from_order'), 'value' => $order['reference'],
+            'url' => $known && Gate::allows('drafts.'.strtolower($order['type']).'.open') ? DraftTypes::get($order['type'])->route('show', $order['reference']) : null];
     }
 
     /**

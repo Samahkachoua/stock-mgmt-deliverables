@@ -38,6 +38,7 @@ return [
     'new' => 'New movement',
     'edit_title' => 'Edit movement',
     'fields' => [
+        'from_order' => 'from order',
         'customer' => 'Customer',
         'warehouse' => 'Warehouse',
         'storage_status' => 'Storage status',

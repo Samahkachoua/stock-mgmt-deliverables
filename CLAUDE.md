@@ -312,7 +312,7 @@ touches `stock_movement` / `stock_balance`.
   A closed month also locks every month before it (`isClosed()`), even one never closed: a
   movement there would carry into the closed figures.
 - Reports (group `tracker`): Daily sheet (`daily-tracker`: one customer + warehouse +
-  storage status + month, a row per day), Monthly summary (`tracker-monthly`; a row
+  storage status + month, a row per day; a Delivery note shows as its Order's number), Monthly summary (`tracker-monthly`; a row
   opens its Daily sheet) and Unmatched transfers (`tracker-transfers`, from
   `TransferMatch::unmatched()`, shown to both warehouses; transfers counted together
   on either side are compared as one group, `TransferMatch::groups()`). Figures come from
