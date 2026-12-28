@@ -70,11 +70,15 @@ class DailyTrackerTest extends DuskTestCase
                 // Clear of the sticky footer, as a person would scroll.
                 $browser->script("document.querySelector('input[name=document][value=\"$receipt\"]').scrollIntoView({ block: 'center' })");
                 $browser->driver->findElement(WebDriverBy::cssSelector("input[name=document][value=\"$receipt\"]"))->click();
-                // Wrapping opens once pallets are typed.
+                // Wrapping opens as soon as pallets or boxes are typed, before the server answers.
                 $browser->waitUntil("document.querySelector('input[name=document]:checked') !== null")
                     ->assertDisabled('#field-palletsWrapped')
+                    ->type('#field-looseBoxes', '2')
+                    ->assertEnabled('#field-palletsWrapped')
+                    ->clear('#field-looseBoxes')->keys('#field-looseBoxes', ' ', '{backspace}')
+                    ->waitUntilDisabled('#field-palletsWrapped', 10)
                     ->type('#field-pallets', '5')
-                    ->waitUntilEnabled('#field-palletsWrapped', 10)
+                    ->assertEnabled('#field-palletsWrapped')
                     ->type('#field-palletsWrapped', '5')
                     ->waitUntilEnabled('[data-form-footer] button[type=submit]', 10)
                     ->waitForTextIn('[data-balance-closing]', (string) (45 + $i * 5), 10);

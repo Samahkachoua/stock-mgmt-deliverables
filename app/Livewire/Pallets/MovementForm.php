@@ -129,6 +129,11 @@ class MovementForm extends Component
     {
         $this->resetErrorBag($property);
 
+        // Pallets or boxes: filling either one answers "Enter pallets or boxes".
+        if (in_array($property, ['pallets', 'looseBoxes'], true) && $this->hasGoods()) {
+            $this->resetErrorBag(['pallets', 'looseBoxes']);
+        }
+
         if ($property === 'direction') {
             $this->direction = $this->direction === PalletMovementType::OUT ? PalletMovementType::OUT : PalletMovementType::IN;
             $this->type = $this->firstType();

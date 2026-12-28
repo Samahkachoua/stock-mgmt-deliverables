@@ -207,6 +207,29 @@ describe('form', function () {
             ->assertSee(__('tracker.errors.whole_number', ['max' => '999,999']));
     });
 
+    it('needs pallets or boxes, either one, and saves boxes alone', function () {
+        pageOpening($this, 10);
+        $receipt = pageDocument($this, 'IN', 'POSTED', 'REC-ACME-2026-000921');
+        $message = __('tracker.errors.pallets_or_boxes');
+
+        $form = movementForm($this)->set('transactionIds', [$receipt])
+            ->assertSeeHtml('data-either-hint')
+            ->call('save')
+            ->assertHasErrors(['pallets'])->assertNoRedirect()
+            // Both fields say it, so Pallets doesn't look like the only required one.
+            ->assertSeeHtmlInOrder(['id="field-pallets"', e($message), 'id="field-looseBoxes"', e($message)])
+            ->set('looseBoxes', '4')
+            ->assertHasNoErrors()
+            ->assertDontSee($message)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $saved = PalletMovement::where('movement_type', 'RECEIPT')->sole();
+        expect([$saved->pallets, $saved->loose_boxes])->toBe([0, 4])
+            ->and(PalletLedger::balanceOn($this->scope, CompanyTime::today()))->toBe(10);
+        $form->assertRedirect(PalletMovements::route('show', $saved->id));
+    });
+
     it('keeps the header for the next movement with "Save and add another"', function () {
         pageOpening($this, 10);
         $first = pageDocument($this, 'IN', 'POSTED', 'REC-ACME-2026-000901');

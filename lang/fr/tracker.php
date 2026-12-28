@@ -92,6 +92,7 @@ return [
         'documents_of_day' => 'Opérations du :date. Pour en trouver une d\'un autre jour, cherchez son numéro.',
         'no_documents_day_title' => 'Aucune opération le :date',
         'no_documents_day_body' => 'Vérifiez la date, ou cherchez par numéro une opération d\'un autre jour. La réception doit être terminée, le bon de livraison ou le transfert expédié ; les opérations déjà dans le suivi pour ce statut de stockage ne sont pas affichées.',
+        'pallets_or_boxes_hint' => 'Indiquez les palettes, les cartons ou les deux.',
         'already_linked' => 'Déjà dans le suivi pour :storage',
         'in_movement_of' => 'Dans le mouvement du :date',
         'from' => 'Depuis :warehouse',

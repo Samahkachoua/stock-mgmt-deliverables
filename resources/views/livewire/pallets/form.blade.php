@@ -13,6 +13,9 @@
     $notice = config('ui.statuses.pending');
     // A wrong value is said at once; a field left empty only after Save.
     $error = fn (string $field) => $errors->first($field) ?: ($live[$field] ?? null);
+    // Pallets or boxes (at least one): when both are empty, both fields say so.
+    $either = ['pallets', 'looseBoxes'];
+    $eitherMissing = $errors->first('pallets') === __('tracker.errors.pallets_or_boxes');
     // Wrapping, handled-only pallets and overtime only come with pallets or boxes.
     $quantities = ['pallets', 'looseBoxes', 'pieces', 'cbm', 'palletsWrapped', 'handledPallets', 'overtime'];
     $extras = ['palletsWrapped', 'handledPallets', 'overtime'];
@@ -179,17 +182,31 @@
             {{-- How much, beside the day's balance as it will be. --}}
             <div class="grid gap-section xl:grid-cols-3">
                 <section class="rounded-xl border border-default bg-card p-card shadow-card xl:col-span-2" aria-label="{{ __('tracker.form.quantities') }}">
-                    <div class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
+                    <p class="mb-3 text-small text-muted" data-either-hint><span class="text-danger" aria-hidden="true">*</span> {{ __('tracker.form.pallets_or_boxes_hint') }}</p>
+                    {{-- Wrapping, handled-only pallets and overtime open the moment pallets or boxes
+                         hold a number, without waiting for the server (which checks again on save). --}}
+                    <div
+                        class="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4"
+                        x-data="{
+                            typed: { pallets: $wire.pallets, looseBoxes: $wire.looseBoxes },
+                            init() {
+                                this.$watch('$wire.pallets', (value) => this.typed.pallets = value);
+                                this.$watch('$wire.looseBoxes', (value) => this.typed.looseBoxes = value);
+                            },
+                            count(value) { return parseInt(String(value ?? '').replace(/[\s,]/g, ''), 10) || 0 },
+                            goods() { return this.count(this.typed.pallets) > 0 || this.count(this.typed.looseBoxes) > 0 },
+                        }"
+                    >
                         @foreach ($quantities as $field)
                             @php
                                 $name = Str::snake($field);
-                                $message = $error($field);
+                                $message = $error($field) ?: ($eitherMissing && in_array($field, $either, true) ? __('tracker.errors.pallets_or_boxes') : null);
                                 $hint = $field === 'pallets' && $available !== null
                                     ? __('tracker.form.available', ['date' => Format::date(CarbonImmutable::parse($date)), 'pallets' => Format::qty($available)])
                                     : (Lang::has('tracker.hints.'.$name) ? __('tracker.hints.'.$name) : null);
                             @endphp
                             <div wire:key="quantity-{{ $field }}">
-                                <label for="field-{{ $field }}" class="mb-1 block text-body font-semibold text-fg">{{ __('tracker.fields.'.$name) }}</label>
+                                <label for="field-{{ $field }}" class="mb-1 block text-body font-semibold text-fg">{{ __('tracker.fields.'.$name) }}@if (in_array($field, $either, true)) <span class="text-danger" aria-hidden="true">*</span>@endif</label>
                                 <input
                                     id="field-{{ $field }}"
                                     type="text"
@@ -198,7 +215,13 @@
                                     autocomplete="off"
                                     placeholder="0"
                                     wire:model.live.debounce.300ms="{{ $field }}"
-                                    @disabled(in_array($field, $extras, true) && ! $hasGoods && trim($this->{$field}) === '')
+                                    @if (in_array($field, $either, true))
+                                        x-on:input="typed.{{ $field }} = $event.target.value"
+                                    @endif
+                                    @if (in_array($field, $extras, true))
+                                        @disabled(! $hasGoods && trim($this->{$field}) === '')
+                                        x-bind:disabled="! goods() && String($wire.{{ $field }} ?? '').trim() === ''"
+                                    @endif
                                     @if ($message) aria-invalid="true" @endif
                                     @if ($message || $hint) aria-describedby="field-{{ $field }}-help" @endif
                                     class="{{ $control }} {{ $message ? $bad : $ok }} tabular text-end"
